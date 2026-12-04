@@ -15,10 +15,13 @@ const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'tomtom', 'config
 const PJ = JSON.parse(fs.readFileSync(path.join(__dirname, 'static', 'proiectie.json'), 'utf8'));
 const proj = (panel, lat, lon) => { const p = PJ[panel]; return [p.cx[0] * lon + p.cx[1] * lat + p.cx[2], p.cy[0] * lon + p.cy[1] * lat + p.cy[2]]; };
 const FER = { dimineata: 'dimineața (07:30)', seara: 'seara (17:30)' };
+// zilele de sărbătoare legală nu intră în mediane: traficul nu e cel obișnuit (1 decembrie cade marți)
+const SARBATORI = ['2026-12-01', '2026-12-25', '2027-01-01', '2027-01-06', '2027-01-07'];
 const CAT = { 1: 'accidente', 6: 'ambuteiaje', 7: 'benzi închise', 8: 'drumuri închise', 9: 'lucrări', 14: 'vehicule în pană' };
 
 async function agrega(dir, exportFile) {
-  const files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d\d-\d\d_(dimineata|seara)\.json$/.test(f)).sort();
+  const all = fs.readdirSync(dir).filter((f) => /^\d{4}-\d\d-\d\d_(dimineata|seara)\.json$/.test(f)).sort();
+  const files = all.filter((f) => !SARBATORI.includes(f.slice(0, 10))); const excl = [...new Set(all.filter((f) => SARBATORI.includes(f.slice(0, 10))).map((f) => f.slice(0, 10)))];
   const zile = files.map((f) => ({ data: f.slice(0, 10), fer: f.slice(11, -5), j: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
   const key = (r) => r.o + '>' + r.d;
   const rel = CFG.relatii.map((r) => {
@@ -49,7 +52,7 @@ async function agrega(dir, exportFile) {
       if (L.length >= 5) decl[key(r) + '|' + fer] = { n: L.length, med: median(L) };
     }
   }
-  return { generat: new Date().toISOString().slice(0, 10), zile: zile.map((z) => z.data + ' ' + z.fer), relatii: rel, puncte: pv, incidente: inc, drumuri: Object.fromEntries(Object.entries(drum).map(([k, v]) => [k, v.size]).sort((a, b) => b[1] - a[1]).slice(0, 8)), declarat: decl };
+  return { generat: new Date().toISOString().slice(0, 10), sarbatori: excl, zile: zile.map((z) => z.data + ' ' + z.fer), relatii: rel, puncte: pv, incidente: inc, drumuri: Object.fromEntries(Object.entries(drum).map(([k, v]) => [k, v.size]).sort((a, b) => b[1] - a[1]).slice(0, 8)), declarat: decl };
 }
 
 function render(D) {
@@ -82,6 +85,7 @@ function render(D) {
   for (const f of ferestre) { const t = top(f); N.push(`${FER[f][0].toUpperCase() + FER[f].slice(1)}, drumurile au durat median de <b>${fix(f === 'dimineata' ? ixM : ixS, 2)} ori</b> cât fără trafic (${fmt(100 * (vsT(f) - 1), 0)}% față de ce estimează TomTom pentru o zi obișnuită). Cel mai mult au lungit traficul: ${lista(t.map(({ r, x }) => `${r.on} → ${r.dn} (×${fix(x, 2)}, ${fmt(r[f].min, 0)} min)`))}. ${lent(f) != null ? `În ${fmt(100 * lent(f), 0)}% din punctele de pe coridoare se mergea cu mai puțin de jumătate din viteza fără trafic.` : ''}`); }
   if (dec.length) { const r = median(dec.map((x) => x.dc.med / x.m)); N.push(`Pe ${nde(dec.length, 'relații')} cu cel puțin 5 drumuri cu mașina în anchetă la aceeași oră, participanții declară median de <b>${fix(r, 2)} ori</b> timpul măsurat de TomTom. Diferența vine din faptul că oamenii socotesc tot drumul, de acasă până la destinație: parcarea, mersul pe jos, oprirea la școală, plus faptul că oamenii rotunjesc.`); }
   if (incTxt.length) N.push(`Incidente TomTom: ${incTxt.join('; ')}. Drumurile cu cele mai multe zile cu ambuteiaje sau accidente: ${lista(Object.entries(D.drumuri).slice(0, 5).map(([k, v]) => `${k} (${v})`))}.`);
+  if (D.sarbatori && D.sarbatori.length) N.push(`Nu intră în calcul ${lista(D.sarbatori.map(dmy))}: ${D.sarbatori.length === 1 ? 'zi de sărbătoare legală' : 'zile de sărbătoare legală'}, cu trafic neobișnuit.`);
   if (zileU.length < 6) N.push('Colectarea abia a început: cu câteva zile, valorile sunt instantanee. Variabilitatea de la o zi la alta (cât de sigur e timpul de drum) devine măsurabilă după 3–4 săptămâni.');
   const body = fig(...ferestre.map(chart)) + '\n' +
     legend('Relații', [[sw('var(--t1)'), 'fără trafic'], [`<span class="sw-dot" style="background:var(--accent)"></span>`, 'măsurat (mediana zilelor)'], [sw('var(--hatch)'), 'până la a 9-a zi din 10 (P90)'], [sw('var(--ink)'), 'declarat în anchetă (≥ 5 drumuri)']]) + '\n' +

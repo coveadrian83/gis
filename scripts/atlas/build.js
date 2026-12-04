@@ -199,7 +199,7 @@ async function main() {
     const inI = (r) => isZ(r.o) && isZ(r.d);
     const B = [['06–07', 360, 420], ['07–08', 420, 480], ['08–09', 480, 540], ['09–12', 540, 720], ['12–15', 720, 900], ['15–18', 900, 1080], ['18–22', 1080, 1320]];
     const H = B.map(([l, a, z]) => { const X = W.filter((r) => mm(r.departure_time) >= a && mm(r.departure_time) < z); const I = X.filter(inI); return { l, n: X.length, med: median(X.map((r) => r.duration_min)), ni: I.length, medi: median(I.map((r) => r.duration_min)) }; });
-    const PER = [['1–7 oct.', (d) => d <= '2026-10-07'], ['8–15 oct.', (d) => d >= '2026-10-08' && d <= '2026-10-15'], ['16–23 oct.', (d) => d >= '2026-10-16' && d <= '2026-10-23'], [`2–${zi(D.last).d} ${LS[zi(D.last).m - 1]}`, (d) => d >= '2026-11-02']];
+    const PER = [['1–7 oct.', (d) => d <= '2026-10-07'], ['8–15 oct.', (d) => d >= '2026-10-08' && d <= '2026-10-15'], ['16–23 oct.', (d) => d >= '2026-10-16' && d <= '2026-10-23'], [zi(D.last).m === 11 ? `2–${zi(D.last).d} nov.` : `2 nov. – ${zi(D.last).d} ${LS[zi(D.last).m - 1]}`, (d) => d >= '2026-11-02']];
     const grp = { 'Toate': () => true, 'În Iași': inI, 'Bârnova → Iași': (r) => r.o === BARN && isZ(r.d), 'Alte comune → Iași': (r) => !isZ(r.o) && r.o !== BARN && isZ(r.d) };
     const P = {}; for (const [g, f] of Object.entries(grp)) P[g] = PER.map(([l, pf]) => { const X = W.filter((r) => pf(r.trip_date) && f(r)); return { l, n: X.length, med: median(X.map((r) => r.duration_min)) }; });
     const WE = R.filter((r) => r.day_type === 'weekend' && r.duration_min <= 180);
@@ -235,7 +235,7 @@ async function main() {
   {
     const wk = R.filter((r) => r.duration_min <= 180 && r.day_type === 'weekday');
     const last = zi(D.last);
-    const WKS = [['5–9 oct.', '2026-10-05', '2026-10-09'], ['12–16 oct.', '2026-10-12', '2026-10-16'], ['19–23 oct.', '2026-10-19', '2026-10-23'], ['26–30 oct. (vacanță)', '2026-10-26', '2026-10-30'], [`2–${last.d} nov. (după vacanță)`, '2026-11-02', D.last]];
+    const WKS = [['5–9 oct.', '2026-10-05', '2026-10-09'], ['12–16 oct.', '2026-10-12', '2026-10-16'], ['19–23 oct.', '2026-10-19', '2026-10-23'], ['26–30 oct. (vacanță)', '2026-10-26', '2026-10-30'], [(D.last.slice(5, 7) === '11' ? `2–${last.d} nov.` : `2 nov. – ${last.d} ${['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'][+D.last.slice(5, 7) - 1]}`) + ' (după vacanță)', '2026-11-02', D.last]];
     const pk = (r) => r.departure_time >= '06:00' && r.departure_time < '09:00';
     const st = WKS.map(([l, a, b]) => { const X = wk.filter((r) => r.trip_date >= a && r.trip_date <= b); const car = X.filter((r) => r.mode === 'car' && r.occupancy != null); const bi = X.filter((r) => r.o === BARN && isZ(r.d));
       return { l, n: X.length, p: new Set(X.map((r) => r.participant_id)).size, med: median(X.map((r) => r.duration_min)), medI: median(X.filter((r) => isZ(r.o) && isZ(r.d)).map((r) => r.duration_min)), bn: bi.length, bmed: median(bi.map((r) => r.duration_min)),
@@ -394,7 +394,7 @@ async function main() {
       legend('Plecări la 1.000 de locuitori', [[sw('var(--q0)'), 'nicio plecare'], [sw('var(--t4)'), 'sub 0,5'], [sw('var(--t3)'), '0,5–0,99'], [sw('var(--t2)'), '1–2,99'], [sw('var(--t1)'), '3 sau mai mult']]) + '\n' +
       notes([`<b>Bârnova</b> are ${fmt(barn.rate)} plecări la 1.000 de locuitori, de ${fmt(barn.rate / second.rate, 0)} ori mai mult decât următoarea unitate: acolo a pornit promovarea. Ținta ei proporțională (${barn.tgt}) e deja depășită.`,
         `În comunele mari din jurul orașului (${big.map((r) => r.n).join(', ')}), împreună ${mii(big.reduce((a, r) => a + r.pop, 0) / 1000)} de mii de locuitori, mai lipsesc ${nde(big.reduce((a, r) => a + r.miss, 0), 'deplasări')} până la ținta proporțională.`,
-        `${S.participare.zero} comune nu au încă nicio plecare. Până la ținta proporțională lipsesc în total circa ${nde(S.participare.lipsa, 'deplasări')}, din care ${S.participare.lipsaIasi} în municipiul Iași.`]) + '\n' +
+        `${S.participare.zero} comune nu au încă nicio plecare. Până la ținta proporțională lipsesc în total circa ${nde(S.participare.lipsa, 'deplasări')}, ${S.participare.lipsaIasi ? `din care ${S.participare.lipsaIasi} în municipiul Iași` : 'toate în comune: municipiul Iași și-a atins ținta'}.`]) + '\n' +
       table('Datele hărții', ['Unitate', 'Locuitori 2021', 'Plecări', 'La 1.000 loc.', 'Țintă', 'Lipsesc'], RR.map((r) => [r.n, mii(r.pop), r.o, fix(r.rate, 2), r.tgt, r.miss]));
     sections.push(section('participare', 'Participare și țintă', 'Harta 12', 'Cine a participat, față de câți locuitori are fiecare unitate', 'Plecări din studiu la 1.000 de locuitori (recensământul 2021) și cât s-a strâns din ținta de 2.000 de deplasări, împărțită proporțional cu populația (cel puțin 10 pe comună). Municipiul Iași apare ca un întreg: nu avem populația pe cele 17 zone. În grafic, culoarea arată cât din țintă s-a strâns: roșu sub 25%, portocaliu 25–49%, verde deschis 50–99%, verde închis ținta atinsă.', body));
   }
