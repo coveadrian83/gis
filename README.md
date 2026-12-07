@@ -203,6 +203,11 @@ de Consiliul Local Iași din 2016 până azi, pe hartă, peste cele 17 zone MVA�
   zonelor după densitate sau acces, tabelul „densitate umană și acces la transport public”, **izocrona de 10 minute
   pe jos** la trecerea cu mouse-ul peste un PUZ (cu stațiile din ea; `public/15min/core.js`) și mărimea cercurilor
   după suprafață, deplasări produse, autoturisme în ora de vârf sau deplasări atrase.
+- **Densificarea cartierelor** (`/puz/densificare.html`, date `public/data/puz_densificare.json` din
+  `python scripts/puz_densificare.py`, doar biblioteca standard). Pagina arată locuitorii noi din PUZ-urile aprobate pe cele
+  17 zone MVA–MVI, față de populația existentă. Populația existentă vine din WorldPop 2020 pe zone, ca pe harta
+  accesibilității, redusă la totalul RPL 2021. Scenariile sunt realist și maxim, iar creșterea din PUZ-urile 2021–2026
+  e limita de jos. Pagina mai are autoturismele din ora de vârf (RPL), accesul la tramvai și cartierele OSM.
 - **GeoPackage pentru QGIS** (`data/puz_iasi_impact_mobilitate.gpkg`, EPSG:3844 Stereo 70), generat de
   `python scripts/puz_gpkg.py` (necesită `pip install geopandas pyogrio shapely`), cu straturile:
   - `puz_iasi` – toate PUZ-urile, cu indicatorii urbanistici și de mobilitate (`m_…`);
@@ -439,6 +444,7 @@ public/transport/raport/    raportul zilnic din GPS (agregare.js = rezumatul zil
 scripts/puz_iasi.py         colectarea PUZ-urilor (hcl.usr.ro + apix.ro), extragerea indicatorilor, localizarea
 scripts/puz_parcele.py      extrasul parcelelor PUZ din parcelarul OCPI (data/puz_parcele.geojson)
 scripts/puz_mobilitate.py   deplasările generate de PUZ-uri (scenariile PMUD și RPL; config/puz_mobilitate.json)
+scripts/puz_densificare.py  locuitorii noi pe zonele MVA–MVI față de populația existentă (/puz/densificare.html)
 scripts/puz_gpkg.py         GeoPackage QGIS cu PUZ-urile și impactul lor + lista de verificare manuală
 scripts/transport_titluri.py  titlurile de călătorie CTP pe comune ZMI și luni (din centralizatoarele Excel)
 scripts/transport_linii.py  traseele și stațiile din KML / GeoPackage / Shapefile (data/transport/linii/)
