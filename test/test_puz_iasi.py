@@ -237,5 +237,25 @@ class PuzGpkg(unittest.TestCase):
         self.assertEqual(rows[0]["rang"], 1)
 
 
+
+class PuzDensificare(unittest.TestCase):
+    def test_aggregate_and_finish(self):
+        import puz_densificare as Dn
+        feat = lambda hcl, st, zid, data: {"properties": {"hcl": hcl, "statut": st, "zona_id": zid, "data": data,
+                                                          "suprafata_mp": 10000.0}, "geometry": {"coordinates": [0, 0]}}
+        features = [feat("1/2019", "aprobat", "Z1", "2019-05-01"), feat("2/2024", "modificare", "Z1", "2024-02-01"),
+                    feat("3/2024", "respins", "Z1", "2024-03-01")]
+        mob = {"1/2019": {"realist_locuitori": 300, "maxim_locuitori": 500, "acces_tp_800m": True, "acces_tramvai_tren_800m": True},
+               "2/2024": {"realist_locuitori": 100, "maxim_locuitori": 200, "locuri_munca": 50, "acces_tp_800m": False,
+                          "acces_tramvai_tren_800m": False},
+               "3/2024": {"realist_locuitori": 999}}
+        r = Dn.finish(Dn.aggregate(features, mob, lambda p: p["zona_id"])["Z1"], 1000)
+        self.assertEqual((r["puz"], r["locuitori_realist"], r["locuitori_din_2021"]), (2, 400, 100))   # respinsul nu intră
+        self.assertEqual((r["crestere_realist_pct"], r["crestere_maxim_pct"], r["crestere_din_2021_pct"]), (40.0, 70.0, 10.0))
+        self.assertEqual(r["tramvai_800m_pct"], 75.0)
+        self.assertEqual(r["densitate_umana"], 225)          # (400 + 50) / 2 ha
+        sq = {"type": "Polygon", "coordinates": [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]]}
+        self.assertEqual(Dn.label_point(sq), [1.0, 1.0])
+
 if __name__ == "__main__":
     unittest.main()

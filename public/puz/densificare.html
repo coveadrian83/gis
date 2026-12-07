@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Densificarea cartierelor prin PUZ-uri – Iași</title>
+  <meta name="author" content="dr. geogr. Adrian Covăsnianu">
+  <meta name="description" content="Câți locuitori noi aduc PUZ-urile aprobate de Consiliul Local Iași în fiecare cartier (zonele MVA–MVI), față de populația existentă, cu autoturismele din ora de vârf și accesul la tramvai.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+/* VOICE work: a planning report for colleagues
+   IDEA a growth map from an urban-planning atlas: each district coloured by how much its population grows
+   PICTURE choropleth of the 17 MVA–MVI zones, metric switchable, beside a ranked before/after bar list
+   COLOUR navy ground #0b1433, light ink; growth scale #3b4fd8 → #4fc1c6 → #f7e463 → #e8452c
+   TYPE system sans (site CSP: no external fonts)
+   LAYOUT laptop: finding + key figures across the top, map 3/5 left, ranked list 2/5 right; phone: stacked */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#111d45;--ink:#eef1ff;--muted:#a7b1da;--rule:rgba(167,177,218,.22);--acc:#f7e463;--hot:#e8452c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);font-weight:800;max-width:20ch}
+h2{font-size:clamp(22px,2.4vw,28px);font-weight:800;margin-bottom:10px}
+.lede{color:var(--muted);max-width:68ch;margin:12px 0 0}
+.top{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;align-self:end}
+.kpi{background:var(--bg);padding:12px 14px}
+.kpi b{display:block;font:800 clamp(24px,2.6vw,32px)/1.1 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;white-space:nowrap}
+.kpi span{color:var(--muted);font-size:14px;line-height:1.35;display:block;margin-top:4px}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr);margin-top:28px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:500 14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
+.tabs button:hover{border-color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fig{position:relative;height:clamp(360px,52vw,560px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;fill:var(--ink);font:500 13px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;pointer-events:none}
+svg text.v{font-weight:700}
+.zone{stroke:var(--bg);stroke-width:1.4;cursor:pointer;transition:opacity .15s}
+.zone:hover,.zone.sel{stroke:var(--ink);stroke-width:2.2}
+.legend{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend .bar{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#3b4fd8,#4fc1c6,#f7e463,#e8452c)}
+.info{margin-top:12px;background:var(--panel);border-radius:8px;padding:12px 14px;font-size:15px;min-height:82px}
+.info b{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:18px}
+.info .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:4px 16px;margin-top:6px;color:var(--muted)}
+.info .g strong{color:var(--ink);font-weight:700}
+.rank h3{font:700 16px "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;margin:0 0 4px}
+.rank .note{margin:0 0 10px}
+.row{display:grid;grid-template-columns:8.4em minmax(0,1fr) 4.2em;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--rule);font-size:14px;cursor:pointer}
+.row:hover .nm,.row.sel .nm{color:var(--acc)}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk{display:flex;height:14px}
+.trk i{display:block;height:100%}
+.trk .old{background:#3a4a86}
+.pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.note{color:var(--muted);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:500;vertical-align:bottom;white-space:normal}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tfoot td{font-weight:700;border-bottom:0}
+.osm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));gap:4px 36px}
+.osm .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 4.6em;cursor:default}
+.osm .nm small{color:var(--muted);font-size:13px;margin-left:6px}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.cols p{margin:0 0 10px;max-width:70ch}
+.crumbs{margin:0 0 14px;font-size:14px}
+a{color:var(--acc)}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--rule)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:end}.main{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left}.stack tfoot td::before{font-weight:400}.row{grid-template-columns:7em minmax(0,1fr) 3.8em}}
+@media(prefers-reduced-motion:reduce){.zone{transition:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <p class="crumbs"><a href="./">← harta PUZ-urilor</a> · <a href="metodologie.html">metodologie</a></p>
+      <h1 id="h1">Densificarea cartierelor prin PUZ-uri</h1>
+      <p class="lede" id="lede">Se încarcă datele…</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="main">
+    <div>
+      <div class="tabs" role="group" aria-label="Indicatorul hărții" id="tabs">
+        <button type="button" data-m="pr" aria-pressed="true">Creștere, scenariul realist</button>
+        <button type="button" data-m="pm" aria-pressed="false">Creștere, scenariul maxim</button>
+        <button type="button" data-m="p21" aria-pressed="false">Doar PUZ-urile din 2021–2026</button>
+        <button type="button" data-m="lr" aria-pressed="false">Locuitori noi</button>
+      </div>
+      <div class="fig" id="map" aria-label="Harta celor 17 zone MVA–MVI colorate după creșterea populației"></div>
+      <div class="legend"><span>0</span><span class="bar"></span><span id="legmax"></span></div>
+      <div class="info" id="info" aria-live="polite"></div>
+    </div>
+    <div class="rank">
+      <h3 id="rankh">Populația înainte și după, pe zone</h3>
+      <p class="note">Bara arată populația existentă (RPL 2021) și, în culoare, locuitorii noi din PUZ-uri.</p>
+      <div id="rank"></div>
+      <div class="key"><span><i style="background:#3a4a86"></i>existentă</span><span><i style="background:#f7e463"></i>nouă, din PUZ-uri</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Toate zonele, scenariul realist</h2>
+  <p class="note" style="margin:0 0 10px">Autoturismele sunt cele din ora de vârf a dimineții, în scenariul RPL. Ultima coloană e ponderea locuitorilor noi care au o stație de tramvai sau tren la cel mult 800 m pe rețeaua pietonală.</p>
+  <div class="scroll"><table class="stack" id="tbl"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="osmh">Pe cartierele OpenStreetMap</h2>
+  <p class="note" style="margin:0 0 10px">Cartierele OSM sunt mai fine decât zonele, dar nu au populație de bază; un cartier OSM se poate întinde pe mai multe zone.</p>
+  <div class="osm" id="osm"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Cum se citesc cifrele</h2>
+  <div class="cols">
+    <div>
+      <p><b>Locuitori noi.</b> Apartamentele din proiect (HCL, apix.ro) sau, unde lipsesc, 60% din capacitatea dată de CUT (scenariul realist; 100% în scenariul maxim). Apoi × 2,73 persoane pe locuința ocupată × 65% grad de ocupare (RPL 2021, municipiul Iași).</p>
+      <p><b>Populația existentă.</b> Grila WorldPop 2020 (100 m) însumată pe zone, aceeași ca pe harta accesibilității, redusă proporțional la totalul RPL 2021 (271.692 de rezidenți).</p>
+      <p><b>Deplasări.</b> Scenariul RPL: ocupați (43,9%) și elevi/studenți (20,6%), câte două deplasări obligatorii pe zi, extinse la totalul deplasărilor cu ponderea scopurilor din PMUD. Locurile de muncă după Covăsnianu (2023), Tabelul nr. 4.</p>
+    </div>
+    <div>
+      <p><b>Creșterea are o limită de jos și una de sus.</b> PUZ-urile aprobate în 2016–2020 pot fi deja construite și locuite, deci deja în populația de bază. „Doar PUZ-urile din 2021–2026” e limita de jos a creșterii, iar scenariul realist cu toate PUZ-urile e limita de sus.</p>
+      <p><b>Un PUZ aprobat arată ce se poate construi</b>, nu ce s-a construit. Cifrele sunt ordine de mărime. WorldPop e o estimare modelată, nu o numărătoare pe cartiere.</p>
+      <p class="note" id="foot2"></p>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  Prelucrarea și integrarea datelor: dr. geogr. Adrian Covăsnianu. Surse: hotărârile Consiliului Local Iași (hcl.usr.ro, primaria-iasi.ro), apix.ro, parcelarul OCPI Iași, RPL 2021, PMUD Iași 2021, WorldPop 2020, OpenStreetMap. Metoda completă: <a href="metodologie.html">metodologia hărții PUZ</a>. Datele: <a href="../data/puz_densificare.json">puz_densificare.json</a>.
+</div></footer>
+<script src="densificare.js"></script>
+</body>
+</html>
