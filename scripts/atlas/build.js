@@ -193,30 +193,56 @@ async function main() {
     sections.push(section('durata-od', 'Durata pe relații Origine → Destinație', 'Harta', 'Cât durează drumul, de la un loc la altul', 'Stânga: fiecare linie e o pereche loc de plecare → loc de sosire, colorată după durata mediană a drumurilor de pe ea. Dreapta: aceleași durate pentru cele mai frecvente locuri de plecare și de sosire, ca tabel. Doar perechile cu cel puțin 5 deplasări de la cel puțin 3 participanți.', body));
   }
 
-  // ---------- 4d. Relații O–D pe sate și cartiere (nivelul „zonă / localitate” din dashboard)
+  // ---------- 4d. Relații O–D pe sate și cartiere (nivelul „zonă / localitate” din dashboard): hartă + tabel
   {
     const { describe } = require(path.join(__dirname, '..', '..', 'server', 'stats.js'));
+    const PJ = JSON.parse(fs.readFileSync(path.join(STATIC, 'proiectie.json'), 'utf8')), SATE = JSON.parse(fs.readFileSync(path.join(STATIC, 'sate.json'), 'utf8')); // sate: coordonata satului (TomTom), nu cea din aplicație
+    const proj = (panel, lon, lat) => { const p = PJ[panel]; return [+(p.cx[0] * lon + p.cx[1] * lat + p.cx[2]).toFixed(1), +(p.cy[0] * lon + p.cy[1] * lat + p.cy[2]).toFixed(1)]; };
     const MOD = { car: 'mașina', bus: 'autobuzul', tram: 'tramvaiul', walk: 'pe jos', bike: 'bicicleta', train: 'trenul', multimodal: 'combinat', taxi: 'taxiul', moto: 'moto' };
+    // UAT_REST = punct ales pe hartă în comună, fără a alege satul; LOCALITY = satul ales din listă (coordonata oficială a satului)
     const lab = (r, s) => { const t = r[s + '_unit_type'], n = r[s + '_unit_name'] || '', c = r[s + '_uat_name'] || '';
-      if (t === 'UAT_REST') return `${c} (în afara satelor)`;
-      if (t === 'IAS_ZONE' || !c) return n.replace(/ \(în afara zonelor\)$/, '');
+      if (t === 'UAT_REST') return `${c} (comuna)`;
+      if (t === 'IAS_ZONE' || !c) return n;
       return n === c ? `${n} (sat)` : `${n} (${c})`; };
-    const RG = {}, NM = {};
-    for (const r of R) { const o = r.origin_unit_id, d = r.destination_unit_id; if (isGPS(r) || !o || !d || o === d) continue; const k = o + '>' + d; (RG[k] ??= []).push(r); NM[k] ??= [lab(r, 'origin'), lab(r, 'destination')]; }
+    const RG = {}, NM = {}, PT = {};
+    for (const r of R) { const o = r.origin_unit_id, d = r.destination_unit_id; if (isGPS(r) || !o || !d || o === d) continue; const k = o + '>' + d; (RG[k] ??= []).push(r); NM[k] ??= [lab(r, 'origin'), lab(r, 'destination')];
+      for (const sd of ['origin', 'destination']) { const id = r[sd + '_unit_id'], t = r[sd + '_unit_type']; if (PT[id]) continue;
+        PT[id] = { t, n: r[sd + '_unit_name'], ll: t === 'LOCALITY' && SATE[id] ? SATE[id].ll : null, ref: t === 'IAS_ZONE' ? r[sd + '_zone_id'] : t === 'UAT_REST' ? 'UAT-' + r[sd + '_uat'] : null }; } }
     const F = Object.entries(RG).map(([k, L]) => { const st = describe(L.map((r) => r.duration_min)); const cnt = (f) => { const m = {}; for (const r of L) if (r[f]) m[r[f]] = (m[r[f]] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1]); };
-      const md = cnt('mode')[0], bd = cnt('departure_time_band')[0];
-      return { o: NM[k][0], d: NM[k][1], n: L.length, p: new Set(L.map((r) => r.participant_id)).size, st, op: Math.round((100 * L.filter((r) => r.has_stops === 1).length) / L.length), mod: md ? `${MOD[md[0]] || md[0]} ${Math.round((100 * md[1]) / L.length)}%` : '–', band: bd ? bd[0] : '–' }; })
+      const md = cnt('mode')[0], bd = cnt('departure_time_band')[0], [oi, di] = k.split('>');
+      return { k, oi, di, o: NM[k][0], d: NM[k][1], n: L.length, p: new Set(L.map((r) => r.participant_id)).size, st, op: Math.round((100 * L.filter((r) => r.has_stops === 1).length) / L.length), mod: md ? `${MOD[md[0]] || md[0]} ${Math.round((100 * md[1]) / L.length)}%` : '–', band: bd ? bd[0] : '–' }; })
       .filter((r) => r.n >= 5 && r.p >= 3).sort((a, b) => b.n - a.n || b.st.median - a.st.median);
+    const pos = (panel, id) => { const q = PT[id]; if (!q) return null; if (q.ll) return proj(panel, q.ll[0], q.ll[1]); return q.t === 'IAS_ZONE' ? anchor(panel, q.ref) : null; }; // „(comuna)” fără sat: nu are un punct sigur, rămâne doar în tabel
+    const inIasi = (id) => PT[id] && PT[id].t === 'IAS_ZONE';
+    const col = (m) => (m < 30 ? 'var(--t1)' : m < 45 ? 'var(--t2)' : m < 60 ? 'var(--t3)' : 'var(--t4)');
+    const maxN = Math.max(...F.map((r) => r.n));
+    const draw = (panel, L) => { let s = '', lbl = '', nodes = new Map();
+      for (const r of [...L].sort((a, b) => a.n - b.n)) { const a = pos(panel, r.oi), b = pos(panel, r.di); if (!a || !b) continue;
+        const w = (1.5 + (9 * Math.sqrt(r.n)) / Math.sqrt(maxN)).toFixed(1);
+        const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * 0.15, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * 0.15;
+        s += `<path d="M${a[0]} ${a[1]} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0]} ${b[1]}" class="flow" style="stroke:${col(r.st.median)}" stroke-width="${w}" data-f="${r.k}"/>`;
+        FLOWS[r.k] = { a: esc(r.o), b: esc(r.d), n: r.n, p: r.p, med: r.st.median };
+        nodes.set(r.oi, (nodes.get(r.oi) || 0) + r.n); nodes.set(r.di, nodes.get(r.di) || 0); }
+      for (const [id, n] of nodes) { const a = pos(panel, id), q = PT[id], sat = q.t !== 'IAS_ZONE';
+        s += `<circle cx="${a[0]}" cy="${a[1]}" r="${sat ? 4.5 : 3}" class="node"${sat ? ' style="fill:var(--ink)"' : ''}/>`;
+        { const t = q.t === 'UAT_REST' ? `${q.n.replace(/ \(.*\)$/, '')} (comuna)` : sat ? q.n : shortName(id) || q.n;
+          lbl += `<text x="${a[0] + 7}" y="${a[1] - 6}" class="sm" style="font-weight:${n ? 700 : 400};paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round">${esc(t)}</text>`; } }
+      return s + lbl; };
+    const FZ = F.filter((r) => !inIasi(r.oi) || !inIasi(r.di)), FI = F.filter((r) => inIasi(r.oi) && inIasi(r.di) && r.n >= 10);
+    const base = (panel) => (id) => (panel === 'zmi' ? 'var(--land)' : isZ(id) ? 'var(--land)' : 'var(--ctx)');
     const F10 = F.filter((r) => r.n >= 10), lungi = [...F10].sort((a, b) => b.st.median - a.st.median).slice(0, 4), varb = [...F10].sort((a, b) => b.st.p90_minus_median - a.st.p90_minus_median).slice(0, 3);
-    const sate = F.filter((r) => / \(/.test(r.o) && !/în afara/.test(r.o));
+    const sate = F.filter((r) => PT[r.oi].t === 'LOCALITY');
     const rows = F.map((r) => [`${esc(r.o)} → ${esc(r.d)}`, r.n, r.p, fmt(r.st.median) + '′', `${fmt(r.st.p25)}–${fmt(r.st.p75)}′`, fmt(r.st.p90) + '′', r.op + '%', r.band, r.mod]);
-    const body = notes([
+    const body = fig(mapPanel('ias', { fill: base('ias'), aria: 'Hartă: relațiile dinspre satele din jurul Iașului, colorate după durata mediană', ptag: 'Dinspre satele din jurul Iașului', extra: draw('ias', FZ) }),
+        mapPanel('ias', { fill: base('ias'), aria: 'Hartă: relațiile între cartierele Iașului, colorate după durata mediană', ptag: 'Între cartierele Iașului (cel puțin 10 drumuri)', extra: draw('ias', FI) })) + '\n' +
+      legend('Durata mediană pe relație (grosimea liniei: numărul de drumuri; punct negru: satul)', [[sw('var(--t1)'), 'sub 30 min'], [sw('var(--t2)'), '30–44'], [sw('var(--t3)'), '45–59'], [sw('var(--t4)'), '60 min sau mai mult']]) + '\n' +
+      notes([
       `${nde(F.length, 'relații')} au cel puțin 5 drumuri de la cel puțin 3 participanți (${nde(F10.length, 'relații')} au cel puțin 10). ${sate.length ? `Din sate pornesc ${sate.length} dintre ele; cea mai mare e <b>${esc(sate[0].o)} → ${esc(sate[0].d)}</b>: ${nde(sate[0].n, 'drumuri')} de la ${nde(sate[0].p, 'participanți')}, mediana ${nde(fmt(sate[0].st.median), 'minute')}, iar un drum din zece depășește ${nde(fmt(sate[0].st.p90), 'minute')}.` : ''}`,
       `Cele mai lungi relații cu cel puțin 10 drumuri: ${lista(lungi.map((r) => `${esc(r.o)} → ${esc(r.d)} (${fmt(r.st.median)} min, n=${r.n})`))}.`,
       `Unde durata variază cel mai mult de la o zi la alta (diferența dintre P90 și mediană): ${lista(varb.map((r) => `${esc(r.o)} → ${esc(r.d)} (+${fmt(r.st.p90_minus_median)} min)`))}. Pentru cine trebuie să ajungă la o oră fixă, contează și această rezervă de timp.`,
-      'Cum citim: aici locurile sunt mai mărunte decât pe hărți: satele fiecărei comune și cartierele Iașului. „În afara satelor” înseamnă un punct din comună care nu cade în niciun sat (zone noi, drumuri, zone industriale). P25–P75 e intervalul în care se află jumătate dintre drumuri; P90 e durata depășită de un drum din zece. „Cu opriri” = drumuri cu cel puțin o oprire pe traseu. Ca la celelalte relații, apar doar perechile cu cel puțin 5 drumuri de la cel puțin 3 participanți, fără jurnalul GPS și fără drumurile în interiorul aceluiași loc.']) + '\n' +
-      table(`Toate cele ${F.length} de relații (minute)`, ['Relație', 'Drumuri', 'Participanți', 'Mediană', 'P25–P75', 'P90', 'Cu opriri', 'Plecare de vârf', 'Mod principal'], rows).replace('<details class="data">', '<details class="data" open>');
-    sections.push(section('durata-od-sate', 'Relații O–D pe sate și cartiere', 'Tabelul', `Pe sate și cartiere: ${nde(F.length, 'relații')} cu destule date ca să fie arătate`, 'Aceleași durate ca pe harta relațiilor, dar pe locuri mai mici: satele fiecărei comune și cartierele Iașului. Pentru fiecare relație: câte drumuri, de la câți participanți, durata obișnuită și cât variază, câte au opriri, ora de vârf a plecării și modul cel mai folosit.', body));
+      'Cum citim: aici locurile sunt mai mărunte decât pe harta relațiilor: satele fiecărei comune și cartierele Iașului. Satul e pus în centrul lui, nu la adresa cuiva; satele mai depărtate de oraș nu încap pe hartă și nici relațiile „(comuna)”, care nu au un punct sigur, dar toate sunt în tabel. „(comuna)” înseamnă că participantul a ales un punct pe hartă în comună, fără să aleagă satul. Linia nu e traseul real. P25–P75 e intervalul în care se află jumătate dintre drumuri; P90 e durata depășită de un drum din zece. „Cu opriri” = drumuri cu cel puțin o oprire pe traseu. Apar doar perechile cu cel puțin 5 drumuri de la cel puțin 3 participanți, fără jurnalul GPS și fără drumurile în interiorul aceluiași loc.']) + '\n' +
+      table(`Toate cele ${F.length} de relații (minute)`, ['Relație', 'Drumuri', 'Participanți', 'Mediană', 'P25–P75', 'P90', 'Cu opriri', 'Plecare de vârf', 'Mod principal'], rows);
+    sections.push(section('durata-od-sate', 'Relații O–D pe sate și cartiere', 'Harta', `Din satul ${esc(PT[sate[0].oi].n)} pleacă cea mai mare relație: ${nde(sate[0].n, 'drumuri')} spre ${esc(sate[0].d)}, de ${nde(fmt(sate[0].st.median), 'minute')}`, 'Aceleași durate ca pe harta relațiilor, dar pe locuri mai mici: satele fiecărei comune și cartierele Iașului. Stânga: drumurile care pornesc dintr-un sat din jurul orașului. Dreapta: drumurile între cartierele Iașului. Culoarea arată durata obișnuită, grosimea câte drumuri sunt.', body));
   }
 
   // ---------- 5. Durata în timp
