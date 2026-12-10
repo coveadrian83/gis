@@ -111,6 +111,41 @@ async function main() {
     sections.push(section('dormitor', 'Cartiere și comune dormitor', 'Harta', `Dimineața, ${lista(nume)} doar se pleacă: sunt locuri dormitor`, 'Pentru fiecare comună și cartier: din drumurile de dimineață (05:00–10:00) care pleacă din loc sau ajung în el, ce parte pleacă. Albastru închis: locuri de unde aproape toată lumea pleacă. Portocaliu: locuri unde aproape toată lumea ajunge.', body));
   }
 
+  // ---------- 2c. Locuri „dormitor” pe sate: aceeași socoteală pentru satele alese din listă (coordonata satului, TomTom)
+  {
+    const PJ = JSON.parse(fs.readFileSync(path.join(STATIC, 'proiectie.json'), 'utf8')), SATE = JSON.parse(fs.readFileSync(path.join(STATIC, 'sate.json'), 'utf8'));
+    const proj = (panel, ll) => { const p = PJ[panel]; return [+(p.cx[0] * ll[0] + p.cx[1] * ll[1] + p.cx[2]).toFixed(1), +(p.cy[0] * ll[0] + p.cy[1] * ll[1] + p.cy[2]).toFixed(1)]; };
+    const M = R.filter((r) => !isGPS(r) && r.origin_unit_id !== r.destination_unit_id && mm(r.departure_time) >= 300 && mm(r.departure_time) < 600);
+    const SV = {}, SZ = {};
+    for (const r of M) for (const [sd, k] of [['origin', 'o'], ['destination', 'd']]) {
+      if (r[sd + '_unit_type'] === 'LOCALITY') { const s = (SV[r[sd + '_unit_id']] ??= { id: r[sd + '_unit_id'], n: r[sd + '_unit_name'], c: r[sd + '_uat_name'], o: 0, d: 0, p: new Set() }); s[k]++; s.p.add(r.participant_id); }
+      if (r[sd + '_unit_type'] === 'IAS_ZONE') { (SZ[r[sd + '_zone_id']] ??= { o: 0, d: 0 })[k]++; } }
+    const cls = (v) => (v === null ? 'hatch' : v >= 0.8 ? 'var(--q4)' : v >= 0.6 ? 'var(--q2)' : v >= 0.4 ? 'var(--q0)' : v >= 0.2 ? 'var(--t3)' : 'var(--dot-d)');
+    const shZ = (id) => { const s = SZ[id]; return s && s.o + s.d >= 10 ? s.o / (s.o + s.d) : null; };
+    // pe hartă: satele cu cel puțin 5 drumuri dimineața de la cel puțin 3 participanți; colorate de la 10 drumuri
+    const V = Object.values(SV).filter((s) => SATE[s.id] && s.o + s.d >= 5 && s.p.size >= 3).map((s) => ({ ...s, t: s.o + s.d, v: s.o + s.d >= 10 ? s.o / (s.o + s.d) : null })).sort((a, b) => b.t - a.t);
+    const maxT = Math.max(...V.map((s) => s.t));
+    const inIas = (s) => { const [x, y] = proj('ias', SATE[s.id].ll); return x >= 10 && x <= 630 && y >= 10 && y <= 590; };
+    const pts = (panel, kR) => { let c = '', l = ''; for (const s of V) { const [x, y] = proj(panel, SATE[s.id].ll); if (x < -20 || x > 660 || y < -20 || y > 620) continue;
+        const r = (kR * Math.sqrt(s.t / maxT) + 3).toFixed(1);
+        c += `<circle cx="${x}" cy="${y}" r="${(+r + 2).toFixed(1)}" style="fill:var(--paper)"/><circle cx="${x}" cy="${y}" r="${r}" style="fill:${s.v === null ? 'var(--hatch)' : cls(s.v)};stroke:var(--ink);stroke-width:1.5"/>`;
+        if (s.v !== null && (panel === 'ias' || !inIas(s))) l += `<text x="${(x + +r + 3).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="sm" style="font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round">${esc(s.n)} ${Math.round(100 * s.v)}%</text>`; }
+      return c + l; };
+    const fillZ = (id) => (isZ(id) ? 'var(--ctx)' : 'var(--land)');
+    const fillI = (id) => (isZ(id) ? cls(shZ(id)) : 'var(--ctx)');
+    const col = V.filter((s) => s.v !== null), dorm = col.filter((s) => s.v >= 0.8), alt = col.filter((s) => s.v < 0.8);
+    const oS = col.reduce((a, s) => a + s.o, 0), dS = col.reduce((a, s) => a + s.d, 0);
+    const satN = (s) => (s.n === s.c ? `${esc(s.n)} (sat)` : `${esc(s.n)} (${esc(s.c)})`);
+    const body = fig(mapPanel('zmi', { fill: fillZ, aria: 'Satele din jurul Iașului: cerc colorat după ce parte din drumurile de dimineață pleacă din sat', ptag: 'Satele · dimineața, 05:00–10:00 (chenarul: harta din dreapta)', extra: pts('zmi', 14) }),
+      mapPanel('ias', { fill: fillI, aria: 'Satele apropiate și cartierele Iașului, după ce parte din drumurile de dimineață pleacă din loc', ptag: 'Satele apropiate și cartierele Iașului', extra: pts('ias', 22) })) + '\n' +
+      legend('Din drumurile de dimineață care ating satul sau cartierul, câte pleacă de acolo (mărimea cercului: câte drumuri)', [[sw('var(--q4)'), '80% sau mai mult · dormitor'], [sw('var(--q2)'), '60–79%'], [sw('var(--q0)'), '40–59% · echilibru'], [sw('var(--t3)'), '20–39%'], [sw('var(--dot-d)'), 'sub 20% · loc de muncă și de școală'], [sw('var(--hatch)'), 'sat cu 5–9 drumuri dimineața']]) + '\n' +
+      notes([`<b>${col.length} sate</b> au cel puțin 10 drumuri dimineața. Din ele pleacă ${nde(oS, 'drumuri')} și ajung doar ${dS}: ${lista(dorm.slice(0, 8).map((s) => `<b>${esc(s.n)}</b> ${Math.round(100 * s.v)}%`))}${dorm.length > 8 ? ' și altele' : ''}. Aproape nimeni nu vine dimineața într-un sat: satele sunt dormitoare.`,
+        alt.length ? `Excepții: ${lista(alt.map((s) => `${satN(s)}, ${Math.round(100 * s.v)}% plecări (${s.o} plecări, ${s.d} sosiri)`))}, unde dimineața și vin oameni.` : 'Niciun sat cu cel puțin 10 drumuri nu iese din categoria „dormitor”.',
+        'Cum citim: același calcul ca pe harta de mai sus, dar pe sate. Contează doar drumurile în care participantul a ales satul din listă; cele cu un punct pe hartă în comună, fără sat, nu au un sat sigur și nu intră aici. Satul e pus în centrul lui, nu la adresa cuiva. Apar doar satele cu cel puțin 5 drumuri dimineața de la cel puțin 3 participanți; procentul se arată de la 10 drumuri. Pe harta din dreapta, cartierele sunt colorate ca pe harta de mai sus.']) + '\n' +
+      table('Datele hărții', ['Sat', 'Comuna', 'Plecări dimineața', 'Sosiri dimineața', 'Pleacă din sat'], V.map((s) => [esc(s.n), esc(s.c), s.o, s.d, s.v === null ? '–' : Math.round(100 * s.v) + '%']));
+    sections.push(section('dormitor-sate', 'Sate dormitor', 'Harta', `Dimineața, din sate doar se pleacă: ${nde(oS, 'drumuri')} pleacă, doar ${dS} ajung`, 'Fiecare cerc e un sat din jurul Iașului: culoarea arată ce parte din drumurile de dimineață (05:00–10:00) pleacă din sat, mărimea câte drumuri sunt. Dreapta: satele apropiate de oraș, peste cartierele Iașului.', body));
+  }
+
   // ---------- 3. Fluxuri
   const FLOWS = {};
   {
@@ -616,7 +651,7 @@ async function main() {
     [evoRow('Deplasări', prev.n, S.n), evoRow('Participanți', prev.participanti, S.participanti), evoRow('Zone din Iași cu cel puțin 10', prev.zone10, S.zone10, (v) => v + ' / 17'), evoRow('Zone din Iași cu cel puțin 50', prev.zone50, S.zone50, (v) => v + ' / 17'),
       evoRow('Comune cu cel puțin 10', prev.com10, S.com10, (v) => v + ' / 27'), evoRow('Comune fără nicio deplasare', prev.com0, S.com0, (v) => v + ' / 27'), evoRow('Relații O–D cu cel puțin 10', prev.rel10, S.rel10)]
       .map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table></div></section>' : '';
-  const TOC = [['acoperire', 'Acoperire teritorială'], ['plecari-sosiri', 'Plecări și sosiri'], ['dormitor', 'Cartiere și comune dormitor'], ['fluxuri', 'Fluxuri Origine → Destinație'], ['durata', 'Durata mediană'], ['durata-dest', 'Durata după destinație'], ['durata-od', 'Durata pe relații O–D'], ['durata-od-sate', 'Relații O–D pe sate și cartiere'], ['durata-timp', 'Durata în timp'], ['vacanta', 'Vacanța școlară, 26–30 octombrie'], ['ocupare', 'Persoane în mașină'], ['dotari', 'Dotări publice și sosiri'], ['transport-public', 'Rețeaua de transport public'], ['benzi-dedicate', 'Benzi dedicate · date GPS ale vehiculelor CTP'], ['tp-domiciliu', 'Transportul public după domiciliu'], ['participare', 'Participare și țintă'], ['moduri', 'Cota modală și durata'], ['scop', 'Scopul drumului'], ['viteza', 'Viteza pe tot drumul'], ['drumuri-scurte', 'Drumuri scurte'], ['linii-tp', 'Liniile de transport public'], ['jurnal-gps', 'Jurnal GPS · un participant'], ['tomtom', 'Timp declarat vs. timp de condus'], ['colectare', 'Traficul la vârf, zi de zi'], ['orase', 'Iași față de alte orașe'], ['izocrone', 'Izocrone · accesibilitate'], ['acces', 'Izocrone de acces · pe moduri'], ['piste', 'Piste de lucru pentru planificare'], ['urgenta', 'Accesibilitate · spitalele de urgență'], ['regional', 'Spitalul Regional de Urgență'], ['scenarii', 'Scenariu · inele și radiale']];
+  const TOC = [['acoperire', 'Acoperire teritorială'], ['plecari-sosiri', 'Plecări și sosiri'], ['dormitor', 'Cartiere și comune dormitor'], ['dormitor-sate', 'Sate dormitor'], ['fluxuri', 'Fluxuri Origine → Destinație'], ['durata', 'Durata mediană'], ['durata-dest', 'Durata după destinație'], ['durata-od', 'Durata pe relații O–D'], ['durata-od-sate', 'Relații O–D pe sate și cartiere'], ['durata-timp', 'Durata în timp'], ['vacanta', 'Vacanța școlară, 26–30 octombrie'], ['ocupare', 'Persoane în mașină'], ['dotari', 'Dotări publice și sosiri'], ['transport-public', 'Rețeaua de transport public'], ['benzi-dedicate', 'Benzi dedicate · date GPS ale vehiculelor CTP'], ['tp-domiciliu', 'Transportul public după domiciliu'], ['participare', 'Participare și țintă'], ['moduri', 'Cota modală și durata'], ['scop', 'Scopul drumului'], ['viteza', 'Viteza pe tot drumul'], ['drumuri-scurte', 'Drumuri scurte'], ['linii-tp', 'Liniile de transport public'], ['jurnal-gps', 'Jurnal GPS · un participant'], ['tomtom', 'Timp declarat vs. timp de condus'], ['colectare', 'Traficul la vârf, zi de zi'], ['orase', 'Iași față de alte orașe'], ['izocrone', 'Izocrone · accesibilitate'], ['acces', 'Izocrone de acces · pe moduri'], ['piste', 'Piste de lucru pentru planificare'], ['urgenta', 'Accesibilitate · spitalele de urgență'], ['regional', 'Spitalul Regional de Urgență'], ['scenarii', 'Scenariu · inele și radiale']];
   const UNITS = Object.fromEntries(Object.values(U).map((u) => [u.id, { n: u.n, o: u.o, d: u.d, t: u.t, po: u.po, med: u.med, p90: u.p90 == null ? null : Math.round(u.p90 * 10) / 10, c: u.car, occ: u.occ == null ? null : Math.round(u.occ * 10) / 10, tp: u.tp }]));
   const rd = (n) => fs.readFileSync(path.join(STATIC, n), 'utf8');
   const html = `<title>Atlasul deplasărilor ZMI Iași</title>
