@@ -1,0 +1,417 @@
+{
+ "perioada": [
+  "2026-10-15",
+  "2026-12-10"
+ ],
+ "zile": 41,
+ "linii": {
+  "101": {
+   "tip": "autobuz",
+   "curse": 681,
+   "v_orar": 28.9,
+   "v_real": 28.2,
+   "v_real_0709": 26.9,
+   "v_real_1619": 27.7
+  },
+  "102": {
+   "tip": "autobuz",
+   "curse": 701,
+   "v_orar": 22.8,
+   "v_real": 24.8,
+   "v_real_0709": 24.1,
+   "v_real_1619": 23.7
+  },
+  "103": {
+   "tip": "autobuz",
+   "curse": 818,
+   "v_orar": 23.8,
+   "v_real": 25.6,
+   "v_real_0709": 23.2,
+   "v_real_1619": 23.8
+  },
+  "104": {
+   "tip": "autobuz",
+   "curse": 512,
+   "v_orar": 33.1,
+   "v_real": 33.3,
+   "v_real_0709": 32.4,
+   "v_real_1619": 32.8
+  },
+  "18": {
+   "tip": "autobuz",
+   "curse": 65,
+   "v_orar": 16.8,
+   "v_real": 15.4,
+   "v_real_0709": 14.4,
+   "v_real_1619": 14.7
+  },
+  "19": {
+   "tip": "autobuz",
+   "curse": 619,
+   "v_orar": 20.8,
+   "v_real": 16.3,
+   "v_real_0709": 14.3,
+   "v_real_1619": 13.3
+  },
+  "20": {
+   "tip": "autobuz",
+   "curse": 505,
+   "v_orar": 22.5,
+   "v_real": 17.8,
+   "v_real_0709": 16.8,
+   "v_real_1619": 15.4
+  },
+  "202": {
+   "tip": "autobuz",
+   "curse": 493,
+   "v_orar": 24.0,
+   "v_real": 24.0,
+   "v_real_0709": 24.0,
+   "v_real_1619": 18.4
+  },
+  "203": {
+   "tip": "autobuz",
+   "curse": 541,
+   "v_orar": 25.5,
+   "v_real": 17.8,
+   "v_real_0709": 18.7,
+   "v_real_1619": 13.0
+  },
+  "23": {
+   "tip": "autobuz",
+   "curse": 279,
+   "v_orar": 19.0,
+   "v_real": 21.1,
+   "v_real_0709": 20.8,
+   "v_real_1619": 19.3
+  },
+  "23B": {
+   "tip": "autobuz",
+   "curse": 130,
+   "v_orar": 20.6,
+   "v_real": 26.2,
+   "v_real_0709": 25.0,
+   "v_real_1619": 24.2
+  },
+  "27": {
+   "tip": "autobuz",
+   "curse": 1526,
+   "v_orar": 19.6,
+   "v_real": 17.4,
+   "v_real_0709": 16.8,
+   "v_real_1619": 13.9
+  },
+  "28": {
+   "tip": "autobuz",
+   "curse": 1324,
+   "v_orar": 23.4,
+   "v_real": 13.9,
+   "v_real_0709": 12.9,
+   "v_real_1619": 12.5
+  },
+  "29": {
+   "tip": "autobuz",
+   "curse": 1327,
+   "v_orar": 24.2,
+   "v_real": 20.7,
+   "v_real_0709": 18.5,
+   "v_real_1619": 19.8
+  },
+  "30": {
+   "tip": "autobuz",
+   "curse": 399,
+   "v_orar": 18.6,
+   "v_real": 18.1,
+   "v_real_0709": 15.5,
+   "v_real_1619": 14.6
+  },
+  "301": {
+   "tip": "autobuz",
+   "curse": 817,
+   "v_orar": 20.7,
+   "v_real": 24.0,
+   "v_real_0709": 21.2,
+   "v_real_1619": 22.5
+  },
+  "30B": {
+   "tip": "autobuz",
+   "curse": 942,
+   "v_orar": 19.0,
+   "v_real": 19.3,
+   "v_real_0709": 18.2,
+   "v_real_1619": 16.7
+  },
+  "36": {
+   "tip": "autobuz",
+   "curse": 2105,
+   "v_orar": 21.2,
+   "v_real": 16.9,
+   "v_real_0709": 15.0,
+   "v_real_1619": 17.0
+  },
+  "401": {
+   "tip": "autobuz",
+   "curse": 637,
+   "v_orar": 18.7,
+   "v_real": 28.2,
+   "v_real_0709": 25.9,
+   "v_real_1619": 27.6
+  },
+  "41": {
+   "tip": "autobuz",
+   "curse": 1735,
+   "v_orar": 21.7,
+   "v_real": 16.9,
+   "v_real_0709": 16.8,
+   "v_real_1619": 14.3
+  },
+  "42": {
+   "tip": "autobuz",
+   "curse": 606,
+   "v_orar": 19.5,
+   "v_real": 15.0,
+   "v_real_0709": 13.5,
+   "v_real_1619": 12.5
+  },
+  "43": {
+   "tip": "autobuz",
+   "curse": 235,
+   "v_orar": 20.2,
+   "v_real": 17.5,
+   "v_real_0709": 14.9,
+   "v_real_1619": null
+  },
+  "43C": {
+   "tip": "autobuz",
+   "curse": 474,
+   "v_orar": 21.5,
+   "v_real": 17.6,
+   "v_real_0709": null,
+   "v_real_1619": 15.8
+  },
+  "44": {
+   "tip": "autobuz",
+   "curse": 2187,
+   "v_orar": 20.1,
+   "v_real": 17.0,
+   "v_real_0709": 15.2,
+   "v_real_1619": 15.5
+  },
+  "46": {
+   "tip": "autobuz",
+   "curse": 889,
+   "v_orar": 19.9,
+   "v_real": 16.7,
+   "v_real_0709": 15.9,
+   "v_real_1619": 14.2
+  },
+  "47": {
+   "tip": "autobuz",
+   "curse": 911,
+   "v_orar": 19.6,
+   "v_real": 14.8,
+   "v_real_0709": 13.5,
+   "v_real_1619": 13.5
+  },
+  "48": {
+   "tip": "autobuz",
+   "curse": 408,
+   "v_orar": 25.5,
+   "v_real": 20.6,
+   "v_real_0709": 19.2,
+   "v_real_1619": 20.4
+  },
+  "50": {
+   "tip": "autobuz",
+   "curse": 2136,
+   "v_orar": 20.3,
+   "v_real": 25.3,
+   "v_real_0709": 22.4,
+   "v_real_1619": 22.4
+  },
+  "501": {
+   "tip": "autobuz",
+   "curse": 204,
+   "v_orar": 18.1,
+   "v_real": 24.1,
+   "v_real_0709": 23.6,
+   "v_real_1619": 21.0
+  },
+  "501B": {
+   "tip": "autobuz",
+   "curse": 170,
+   "v_orar": 18.4,
+   "v_real": 26.3,
+   "v_real_0709": 20.1,
+   "v_real_1619": 22.4
+  },
+  "502": {
+   "tip": "autobuz",
+   "curse": 724,
+   "v_orar": 17.6,
+   "v_real": 21.9,
+   "v_real_0709": 21.9,
+   "v_real_1619": 19.3
+  },
+  "503": {
+   "tip": "autobuz",
+   "curse": 179,
+   "v_orar": 15.7,
+   "v_real": 19.0,
+   "v_real_0709": 19.6,
+   "v_real_1619": 15.8
+  },
+  "503B": {
+   "tip": "autobuz",
+   "curse": 113,
+   "v_orar": 16.7,
+   "v_real": 20.0,
+   "v_real_0709": null,
+   "v_real_1619": null
+  },
+  "52": {
+   "tip": "autobuz",
+   "curse": 2073,
+   "v_orar": 22.6,
+   "v_real": 14.4,
+   "v_real_0709": 12.9,
+   "v_real_1619": 13.5
+  },
+  "54": {
+   "tip": "autobuz",
+   "curse": 166,
+   "v_orar": 25.6,
+   "v_real": 29.1,
+   "v_real_0709": 27.1,
+   "v_real_1619": 28.9
+  },
+  "601": {
+   "tip": "autobuz",
+   "curse": 903,
+   "v_orar": 26.9,
+   "v_real": 39.4,
+   "v_real_0709": 36.0,
+   "v_real_1619": 38.8
+  },
+  "701": {
+   "tip": "autobuz",
+   "curse": 197,
+   "v_orar": 23.6,
+   "v_real": 35.3,
+   "v_real_0709": 36.8,
+   "v_real_1619": 32.2
+  },
+  "702": {
+   "tip": "autobuz",
+   "curse": 352,
+   "v_orar": 20.6,
+   "v_real": 27.4,
+   "v_real_0709": 23.7,
+   "v_real_1619": 26.2
+  },
+  "801": {
+   "tip": "autobuz",
+   "curse": 30,
+   "v_orar": 23.7,
+   "v_real": 27.5,
+   "v_real_0709": null,
+   "v_real_1619": null
+  },
+  "802": {
+   "tip": "autobuz",
+   "curse": 12,
+   "v_orar": 23.7,
+   "v_real": 25.4,
+   "v_real_0709": null,
+   "v_real_1619": null
+  },
+  "802B": {
+   "tip": "autobuz",
+   "curse": 85,
+   "v_orar": 23.2,
+   "v_real": 27.3,
+   "v_real_0709": null,
+   "v_real_1619": 26.1
+  },
+  "901": {
+   "tip": "autobuz",
+   "curse": 49,
+   "v_orar": 20.4,
+   "v_real": 18.5,
+   "v_real_0709": 15.9,
+   "v_real_1619": 16.7
+  },
+  "902": {
+   "tip": "autobuz",
+   "curse": 222,
+   "v_orar": 18.1,
+   "v_real": 19.5,
+   "v_real_0709": 19.6,
+   "v_real_1619": 16.2
+  },
+  "1": {
+   "tip": "tramvai",
+   "curse": 283,
+   "v_orar": 13.8,
+   "v_real": 12.3,
+   "v_real_0709": 11.6,
+   "v_real_1619": 11.9
+  },
+  "11": {
+   "tip": "tramvai",
+   "curse": 3773,
+   "v_orar": 16.0,
+   "v_real": 14.7,
+   "v_real_0709": 14.0,
+   "v_real_1619": 13.9
+  },
+  "13": {
+   "tip": "tramvai",
+   "curse": 51,
+   "v_orar": 14.0,
+   "v_real": 12.5,
+   "v_real_0709": 11.7,
+   "v_real_1619": 12.3
+  },
+  "3": {
+   "tip": "tramvai",
+   "curse": 3141,
+   "v_orar": 13.2,
+   "v_real": 13.5,
+   "v_real_0709": 12.3,
+   "v_real_1619": 13.0
+  },
+  "5": {
+   "tip": "tramvai",
+   "curse": 1692,
+   "v_orar": 18.6,
+   "v_real": 16.1,
+   "v_real_0709": 15.4,
+   "v_real_1619": 15.2
+  },
+  "6": {
+   "tip": "tramvai",
+   "curse": 2248,
+   "v_orar": 15.9,
+   "v_real": 12.4,
+   "v_real_0709": 11.1,
+   "v_real_1619": 11.9
+  },
+  "8": {
+   "tip": "tramvai",
+   "curse": 1589,
+   "v_orar": 17.2,
+   "v_real": 14.7,
+   "v_real_0709": 14.6,
+   "v_real_1619": 14.2
+  },
+  "9": {
+   "tip": "tramvai",
+   "curse": 824,
+   "v_orar": 15.2,
+   "v_real": 13.2,
+   "v_real_0709": 11.9,
+   "v_real_1619": 13.0
+  }
+ }
+}
