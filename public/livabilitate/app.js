@@ -22,7 +22,7 @@
   }
   function vals(k) { return Z.map(function (z) { return z[mode === 'km2' ? 'km2v' : 'popv'][k]; }); }
   function unit(k) { return k[mode === 'km2' ? 'u_km2' : 'u_pop']; }
-  function digits(k) { return k.k === 'arbori' || (d0 && d0.sc && (k.k === 'scoli' || k.k === 'gradinite')) ? 0 : mode === 'pop' && k.k !== 'parcuri' && k.k !== 'sv' ? 2 : 1; }
+  function digits(k) { return k.k === 'arbori' || k.k === 'durata' || (d0 && d0.sc && (k.k === 'scoli' || k.k === 'gradinite')) ? 0 : mode === 'pop' && k.k !== 'parcuri' && k.k !== 'sv' ? 2 : 1; }
 
   // Registrul Spațiilor Verzi (data/rsv.json, scripts/livabilitate_rsv.py): înlocuiește parcurile din OSM cu spațiile
   // verzi publice amenajate și adaugă arborii inventariați
@@ -74,10 +74,24 @@
     d.sc = sc;
   }
 
+  // Studiul participativ O–D (data/od.json, scripts/livabilitate_od.js): durata deplasărilor zilnice, mai scurtă = mai bine
+  function mergeOD(d, od) {
+    var by = {}; od.zones.forEach(function (r) { by[r.id] = r; });
+    d.zones.forEach(function (z) {
+      var r = by[z.id]; if (!r) return;
+      z.od = r; z.raw.durata = r.dur; z.km2v.durata = r.dur; z.popv.durata = r.dur;
+    });
+    var i = d.kpis.findIndex(function (k) { return k.k === 'statii'; });
+    d.kpis.splice(i + 1, 0, { k: 'durata', n: 'Durata deplasărilor zilnice', d: 'Accesibilitate și mobilitate', inv: true,
+      u_km2: 'minute (mediana)', u_pop: 'minute (mediana)', w: 0.10, ok: true, total: od.totals.used,
+      osm: 'studiul participativ O–D: mediana duratei deplasărilor spre muncă și școală și a întoarcerilor acasă ale celor care locuiesc în zonă; zonele cu mai puțin de ' + od.min_trips + ' deplasări nu au valoare. Durată mai scurtă = scor mai mare' });
+    d.od = od;
+  }
+
   function compute() {
     var tot = K.reduce(function (s, k) { return s + W[k.k]; }, 0) || 1;
     var per = {};
-    K.forEach(function (k) { per[k.k] = minmax(vals(k.k)); });
+    K.forEach(function (k) { per[k.k] = minmax(vals(k.k)).map(function (v) { return v == null || !k.inv ? v : 11 - v; }); });
     var sum = Z.map(function (z, i) {
       var s = 0, w = 0;
       K.forEach(function (k) { var v = per[k.k][i]; if (v != null && W[k.k] > 0) { s += v * W[k.k]; w += W[k.k]; } });
@@ -95,7 +109,7 @@
       l.setPopupContent(popup(i));
     });
     var k = view === 'idx' ? null : K.filter(function (x) { return x.k === view; })[0];
-    $('viewNote').textContent = k ? k.n + ' – ' + unit(k) + '. Sursa: ' + (k.k === 'sv' || k.k === 'arbori' || k.k === 'acces_sv' || (d0.sc && (k.k === 'scoli' || k.k === 'gradinite')) ? '' : 'OpenStreetMap, ') + k.osm.replace(/\.$/, '') + '.' :
+    $('viewNote').textContent = k ? k.n + ' – ' + unit(k) + '. Sursa: ' + (k.k === 'sv' || k.k === 'arbori' || k.k === 'acces_sv' || k.k === 'durata' || (d0.sc && (k.k === 'scoli' || k.k === 'gradinite')) ? '' : 'OpenStreetMap, ') + k.osm.replace(/\.$/, '') + '.' :
       'Indicele unificat: media ponderată a celor ' + K.filter(function (x) { return W[x.k] > 0; }).length + ' indicatori activi, scalată la 1–10.';
     $('rankRaw').textContent = k ? 'Valoare' : '';
     var order = Z.map(function (z, i) { return i; }).sort(function (a, b) { return (current(b) || 0) - (current(a) || 0); });
@@ -108,7 +122,7 @@
       tr.onclick = function () { select(i, true); };
       tb.appendChild(tr);
     });
-    var best = order[0], worst = order[order.length - 1];
+    var known = order.filter(function (i) { return current(i) != null; }), best = known[0], worst = known[known.length - 1];
     var pop = Z.reduce(function (s, z) { return s + (z.pop || 0); }, 0), area = Z.reduce(function (s, z) { return s + z.km2; }, 0);
     $('summary').innerHTML = '<div><b>' + Z[best].n + '</b><small>cel mai mare scor</small></div><div><b>' + Z[worst].n + '</b><small>cel mai mic scor</small></div>' +
       '<div><b>' + nf(area, 1) + ' km²</b><small>suprafața celor 17 zone</small></div><div><b>' + nf(pop, 0) + '</b><small>locuitori (2020)</small></div>';
@@ -124,6 +138,9 @@
     K.forEach(function (k) {
       h += '<tr><td>' + k.n + (W[k.k] ? '' : ' <span class="u">(pondere 0)</span>') + '<div class="u">' + nf(vals(k.k)[i], digits(k)) + ' ' + unit(k) + '</div></td><td><b>' + nf(scores.per[k.k][i], 1) + '</b></td></tr>';
     });
+    if (z.od) h += '</table><p class="u">Studiul O–D: ' + nf(z.od.n, 0) + ' deplasări de la ' + nf(z.od.part, 0) + ' participanți' +
+      (z.od.dur == null ? ' (eșantion insuficient)' : '; mașina ' + nf(z.od.car, 0) + '%, transport public ' + nf(z.od.pt, 0) + '%, pe jos și bicicletă ' + nf(z.od.act, 0) + '%' +
+      (z.od.spd != null ? '; viteza mediană cu mașina la orele de vârf ' + nf(z.od.spd, 1) + ' km/h în linie dreaptă' : '')) + '.</p><table>';
     if (z.rsv && z.pop) h += '</table><p class="u">Registrul Spațiilor Verzi: ' + nf(z.rsv.sv_pub / z.pop, 1) + ' m²/loc. amenajat cu acces public; ' +
       (z.rsv.acc300 != null ? 'au un spațiu verde public ≥ 0,5 ha la 300 m pe jos ' + nf(z.rsv.acc300, 0) + '% din locuitori, la 500 m ' + nf(z.rsv.acc500, 0) + '%; ' : '') +
       nf(z.rsv.sv_tot / z.pop, 1) + ' m²/loc. cu tot cu pădure și spațiile cu acces restricționat (norma OUG 114/2007: 26 m²/loc.)' +
@@ -215,14 +232,14 @@
     setMode(mode);
     var bad = K.filter(function (k) { return !k.ok; });
     $('status').textContent = bad.length ? 'Puțin cartografiat în OSM (pornește cu ponderea 0): ' + bad.map(function (k) { return k.n.toLowerCase(); }).join(', ') + '.' : '';
-    $('foot').innerHTML = (d.sc ? 'Școlile și grădinițele: ' + d.sc.source + '. ' : '') + (d.rsv ? 'Spațiile verzi și arborii: Registrul Spațiilor Verzi al municipiului Iași (Primăria Iași, actualizat ' +
+    $('foot').innerHTML = (d.od ? 'Durata deplasărilor: ' + d.od.source + '. ' : '') + (d.sc ? 'Școlile și grădinițele: ' + d.sc.source + '. ' : '') + (d.rsv ? 'Spațiile verzi și arborii: Registrul Spațiilor Verzi al municipiului Iași (Primăria Iași, actualizat ' +
       new Date(d.rsv.updated).toLocaleDateString('ro-RO') + '). ' : '') + 'Restul: date OpenStreetMap din ' + (d.osm_base ? new Date(d.osm_base).toLocaleDateString('ro-RO') : '–') +
       ' (© contribuitorii OSM, ODbL). Suprafețe și lungimi în Stereo 70. Populația: caroiajul de 100 m din <a href="../accesibilitate/">analiza accesibilității</a>. Metoda: „The Livability Index” (Urban Analytics, cap. 6), adaptată.';
   }
 
   var get = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   var opt = function (u) { return get(u).catch(function () { return null; }); };
-  Promise.all([get('data/livabilitate.json'), opt('data/rsv.json'), opt('data/scoli.json')])
-    .then(function (a) { d0 = a[0]; if (a[1]) mergeRSV(a[0], a[1]); if (a[2]) mergeScoli(a[0], a[2]); init(a[0]); })
+  Promise.all([get('data/livabilitate.json'), opt('data/rsv.json'), opt('data/scoli.json'), opt('data/od.json')])
+    .then(function (a) { d0 = a[0]; if (a[1]) mergeRSV(a[0], a[1]); if (a[2]) mergeScoli(a[0], a[2]); if (a[3]) mergeOD(a[0], a[3]); init(a[0]); })
     .catch(function () { $('status').textContent = 'Datele nu sunt încă generate (scripts/livabilitate.py).'; });
 })();

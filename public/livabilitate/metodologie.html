@@ -46,8 +46,9 @@
 <div class="tbl"><table>
 <thead><tr><th>Dimensiune</th><th>Indicator</th><th>Etichete OSM</th><th>Pe km²</th><th>La populație</th><th class="r">Pondere</th></tr></thead>
 <tbody>
-<tr><td rowspan="2">Accesibilitate și mobilitate</td><td>Densitatea străzilor</td><td><code>highway=*</code> (toate căile)</td><td>km / km²</td><td>km / 1.000 loc.</td><td class="r">10%</td></tr>
+<tr><td rowspan="3">Accesibilitate și mobilitate</td><td>Densitatea străzilor</td><td><code>highway=*</code> (toate căile)</td><td>km / km²</td><td>km / 1.000 loc.</td><td class="r">10%</td></tr>
 <tr><td>Stații de transport public</td><td><code>public_transport=platform|stop_position</code>, <code>highway=bus_stop</code>, <code>railway=tram_stop</code></td><td>stații / km²</td><td>stații / 1.000 loc.</td><td class="r">15%</td></tr>
+<tr><td>Durata deplasărilor zilnice</td><td><b>Studiul participativ O–D</b></td><td colspan="2">mediana duratei, în minute (mai scurt = scor mai mare)</td><td class="r">10%</td></tr>
 <tr><td rowspan="4">Spații verzi și recreere</td><td>Spații verzi publice amenajate</td><td><b>Registrul Spațiilor Verzi</b> (vezi secțiunea 3); fără registru: OSM <code>leisure=park</code></td><td>% din suprafață</td><td>m² / locuitor</td><td class="r">10%</td></tr>
 <tr><td>Acces pe jos la un spațiu verde</td><td><b>Registrul Spațiilor Verzi</b> + rețeaua pietonală OSM + populația pe caroiaj de 100 m</td><td colspan="2">% din locuitori cu un spațiu verde public ≥ 0,5 ha la ≤ 300 m pe jos</td><td class="r">10%</td></tr>
 <tr><td>Arbori inventariați</td><td><b>Registrul Spațiilor Verzi</b>, stratul arborilor</td><td>/ km²</td><td>/ 1.000 loc.</td><td class="r">5%</td></tr>
@@ -82,7 +83,17 @@
   <li>Indicatorul arată unde sunt locurile, nu de unde vin elevii: liceele din Centru, Copou și Bularga (grupurile școlare de pe Calea Chișinăului) servesc tot orașul.</li>
 </ul>
 
-<h2>5. Adaptări față de metoda originală</h2>
+<h2>5. Durata deplasărilor (studiul O–D)</h2>
+<p>Indicatorul vine din <a href="../">studiul participativ de mobilitate Origine–Destinație</a> (colectare 1 octombrie 2026 – 30 aprilie 2027). Spune cât îi costă pe locuitorii unei zone, în timp, drumurile zilnice. Asta reflectă distanța până la locurile de muncă și școli, congestia și calitatea transportului public. Agregarea o face <code>scripts/livabilitate_od.js</code> → <code>data/od.json</code>; deplasările individuale și coordonatele nu sunt publicate.</p>
+<ul>
+  <li><b>Validarea</b>: aceleași reguli ca în dashboardul studiului. Intră doar deplasările VALID; deciziile manuale ale coordonatorului nu sunt aplicate aici.</li>
+  <li><b>Zona de domiciliu</b>: plecările spre muncă și școală se atribuie zonei de origine, iar întoarcerile acasă zonei de destinație. Celelalte scopuri (cumpărături, agrement, însoțire) nu intră, pentru că nu pornesc neapărat de acasă. Deplasările care pornesc din comunele ZMI nu intră nici ele, fiind în afara celor 17 zone.</li>
+  <li><b>Valoarea</b>: mediana duratei, în minute, din ora de plecare și ora de sosire declarate. O zonă cu mai puțin de 30 de deplasări nu primește valoare și nu e afectată de ponderea indicatorului.</li>
+  <li>În popup: numărul de deplasări și de participanți, ponderea modurilor (mașină, transport public, pe jos și bicicletă) și viteza mediană cu mașina la orele de vârf (07–09, 16–19), în linie dreaptă între origine și destinație. Viteza pe străzi e cu circa 30% mai mare, dar comparația între zone rămâne valabilă.</li>
+  <li><b>Limite</b>: eșantionul e voluntar, nu aleator. Participanții care au aflat de studiu din aceleași grupuri pot fi asemănători, iar o zonă poate fi suprareprezentată de câțiva participanți cu multe deplasări. Valorile se vor stabiliza pe măsură ce colectarea continuă; scriptul se rulează din nou cu fiecare export.</li>
+</ul>
+
+<h2>6. Adaptări față de metoda originală</h2>
 <ul>
   <li><b>Zone în loc de sectoare</b>: Iașul nu are subdiviziuni administrative; zonele MVA–MVI sunt unitățile studiului O–D și ale celorlalte hărți ale proiectului.</li>
   <li><b>Raportarea la populație</b> (în plus): densitatea pe km² dezavantajează zonele mari, cu mult teren nelocuit – Bucium (16,5 km²) și Bularga – Zona Industrială (10,2 km²) au de 10–20 de ori suprafața Studențescului. Populația 2020 vine din caroiajul de 100 m al <a href="../accesibilitate/">analizei accesibilității</a>. Pentru parcuri, raportarea la populație dă m² de parc pe locuitor, comparabil cu norma de spațiu verde din OUG 114/2007 (26 m²/loc.) – cu mențiunea că OSM <code>leisure=park</code> nu acoperă toate spațiile verzi din registrul oficial.</li>
@@ -95,7 +106,7 @@
   <li><b>Culorile</b>: o singură nuanță, de la deschis (scor mic) la închis (scor mare), în loc de roșu–galben–verde (lizibilă și pentru daltoniști).</li>
 </ul>
 
-<h2>6. Limite</h2>
+<h2>7. Limite</h2>
 <ul>
   <li>OSM e o limită inferioară: un cartier bine cartografiat iese mai bine decât unul la fel de dotat, dar cartografiat mai puțin.</li>
   <li>Numărul de obiecte nu spune nimic despre calitate, capacitate sau program; o școală mică și un liceu mare cântăresc la fel.</li>
@@ -104,7 +115,7 @@
   <li>Ponderile reflectă un set de priorități; schimbați-le și comparați clasamentele – zonele care rămân sus (sau jos) indiferent de ponderi sunt rezultatul cel mai solid.</li>
 </ul>
 
-<h2>7. Reproducere</h2>
+<h2>8. Reproducere</h2>
 <p>Scriptul <code>scripts/livabilitate.py</code> (Python, <code>shapely</code> + <code>pyproj</code>) descarcă datele și scrie <code>public/livabilitate/data/livabilitate.json</code> – valorile brute, valorile pe km² și pe populație, pentru fiecare zonă. Rulează automat în GitHub Actions (<code>.github/workflows/livabilitate.yml</code>). Tabelul complet, cu valori, scoruri și ponderi, se descarcă de pe hartă (CSV).</p>
 <p><a href="./">← Înapoi la hartă</a></p>
 </main>
