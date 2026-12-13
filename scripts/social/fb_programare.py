@@ -17,6 +17,7 @@ import requests
 PAGINA = '1045780495279234'  # Moldova vrea Infrastructura
 API = 'https://graph.facebook.com/v21.0'
 TZ = ZoneInfo('Europe/Bucharest')
+CHEIE = {}  # cheia paginii, obtinuta la rulare din cheia de utilizator (nu se afiseaza)
 LUNI = {'ian': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'mai': 5, 'iun': 6, 'iul': 7,
         'aug': 8, 'sep': 9, 'oct': 10, 'noi': 11, 'dec': 12}
 
@@ -33,21 +34,25 @@ def citeste(fisier, an):
 
 
 def verifica():
-    r = requests.get(f'{API}/{PAGINA}', params={'fields': 'id,name'}, timeout=30)
-    print('Pagina:', r.status_code, r.text[:300])
+    r = requests.get(f'{API}/{PAGINA}', params={'fields': 'id,name,access_token'}, timeout=30)
+    d = r.json() if r.ok else {}
+    if d.get('access_token'):
+        CHEIE['access_token'] = d['access_token']
+    print('Pagina:', r.status_code, d.get('name') or r.text[:300],
+          '(cheie de pagina obtinuta)' if CHEIE else '(folosesc cheia din antet)')
     return r.ok
 
 
 def programeaza(cand, mesaj, imagine):
     with open(imagine, 'rb') as f:
-        r = requests.post(f'{API}/{PAGINA}/photos', data={'published': 'false', 'temporary': 'true'},
+        r = requests.post(f'{API}/{PAGINA}/photos', data={'published': 'false', 'temporary': 'true', **CHEIE},
                           files={'source': (Path(imagine).name, f, 'image/png')}, timeout=120)
     r.raise_for_status()
     foto = r.json()['id']
     r = requests.post(f'{API}/{PAGINA}/feed', data={
         'message': mesaj, 'published': 'false',
         'scheduled_publish_time': str(int(cand.timestamp())),
-        'attached_media': json.dumps([{'media_fbid': foto}])}, timeout=60)
+        'attached_media': json.dumps([{'media_fbid': foto}]), **CHEIE}, timeout=60)
     r.raise_for_status()
     return r.json()['id']
 
