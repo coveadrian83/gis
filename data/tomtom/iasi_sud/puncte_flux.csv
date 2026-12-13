@@ -1,0 +1,144 @@
+id,cat,strada,lat,lon,nucleu
+P001,I,Bulevardul Socola,47.147935,27.591418,1
+P002,I,Bulevardul Socola,47.150671,27.587995,1
+P003,I,Bulevardul Socola,47.143905,27.596411,1
+P004,I,Strada Bucium,47.145754,27.608275,1
+P005,I,Strada Bucium,47.143692,27.603955,1
+P006,I,Bulevardul Socola / Șoseaua Bucium,47.139284,27.603271,1
+P007,I,Șoseaua Bucium,47.136321,27.607629,1
+P008,I,Șoseaua Bucium,47.133797,27.611385,1
+P009,I,Șoseaua Bucium,47.13068,27.61379,1
+P010,I,Șoseaua Bucium,47.127553,27.616397,1
+P011,I,Șoseaua Bucium,47.124986,27.620009,1
+P012,I,Șoseaua Bucium,47.122527,27.623812,1
+P013,I,Șoseaua Bucium,47.120034,27.627538,1
+P014,I,Șoseaua Bucium,47.117809,27.631609,1
+P015,I,Șoseaua Bucium,47.114312,27.632792,1
+P016,I,Șoseaua Bucium,47.109433,27.637508,1
+P017,I,Șoseaua Bucium,47.106414,27.640187,1
+P018,I,Șoseaua Bucium,47.104334,27.644382,1
+P019,I,Șoseaua Bucium,47.101581,27.647503,1
+P020,I,Șoseaua Bucium,47.098624,27.650039,1
+P021,I,Șoseaua Bucium,47.095103,27.650598,1
+P022,I,Șoseaua Bucium,47.091946,27.645487,1
+P023,I,Șoseaua Bucium,47.09062,27.650135,1
+P024,I,Șoseaua Bucium,47.089883,27.654991,1
+P025,I,Șoseaua Iași - Tomești,47.135024,27.679621,1
+P026,I,Șoseaua Iași - Tomești,47.135699,27.674443,1
+P027,I,Șoseaua Iași - Tomești,47.137414,27.669839,1
+P028,I,Șoseaua Iași - Tomești,47.139187,27.665252,1
+P029,I,Șoseaua Iași - Tomești,47.14097,27.660672,1
+P030,I,Șoseaua Iași - Tomești,47.142736,27.656079,1
+P031,I,Șoseaua Iași - Tomești,47.143477,27.651021,1
+P032,II,Bulevardul Poitiers,47.133923,27.575505,1
+P033,II,Bulevardul Poitiers,47.134296,27.580866,1
+P034,II,Bulevardul Poitiers,47.135358,27.586394,1
+P035,II,Bulevardul Poitiers,47.13616,27.592208,1
+P036,II,Bulevardul Poitiers,47.136639,27.598094,1
+P037,II,Calea Chișinăului,47.146073,27.61668,1
+P038,II,Calea Chișinăului,47.147713,27.605061,1
+P039,II,Calea Chișinăului,47.148531,27.599251,1
+P040,II,Strada Trei Fântâni,47.138411,27.615401,1
+P041,II,Strada Trei Fântâni,47.139471,27.628997,1
+P042,II,Strada Trei Fântâni,47.13969,27.634919,1
+P043,II,Strada Trei Fântâni,47.139897,27.640843,1
+P044,II,Strada Trei Fântâni,47.139372,27.646641,1
+P045,II,Strada Trei Fântâni,47.139746,27.652547,1
+P046,II,Șoseaua Nicolina / Pasaj Nicolina,47.145727,27.58257,1
+P047,II,Șoseaua Iași-Ungheni,47.152686,27.650984,1
+P048,II,Șoseaua Iași-Ungheni,47.152158,27.656866,1
+P049,II,Șoseaua Nicolina,47.142571,27.580209,1
+P050,II,Șoseaua Nicolina,47.138884,27.577988,1
+P051,II,Șoseaua Nicolina,47.132296,27.571251,1
+P052,II,Șoseaua Nicolina,47.128645,27.568692,1
+P053,III,(fără nume),47.078975,27.609401,0
+P054,III,(fără nume),47.088286,27.613428,0
+P055,III,(fără nume),47.084955,27.618289,0
+P056,III,(fără nume),47.079276,27.622153,0
+P057,III,(fără nume),47.136817,27.651906,0
+P058,III,(fără nume),47.13341,27.657202,0
+P059,III,(fără nume),47.130408,27.664717,0
+P060,III,(fără nume),47.151513,27.664541,0
+P061,III,(fără nume),47.150686,27.673688,0
+P062,III,(fără nume),47.148412,27.682269,0
+P063,III,(fără nume),47.151165,27.68465,0
+P064,III,(fără nume),47.148478,27.690315,0
+P065,III,(fără nume),47.14409,27.689713,0
+P066,III,Aleea Tudor Neculai,47.125955,27.565225,0
+P067,III,Bulevardul Alexandru cel Bun,47.160485,27.56978,0
+P068,III,Bulevardul Chimiei,47.153013,27.608532,0
+P069,III,Bulevardul Chimiei,47.151499,27.61749,0
+P070,III,Bulevardul Chimiei,47.150311,27.630534,0
+P071,III,Bulevardul Chimiei,47.150774,27.639459,0
+P072,III,Bulevardul Dimitrie Cantemir,47.151729,27.581099,0
+P073,III,Bulevardul Primăverii,47.151531,27.597602,0
+P074,III,Bulevardul Profesor Dimitrie Mangeron,47.154122,27.599863,0
+P075,III,Bulevardul Regele Ferdinand I al României,47.153763,27.58419,0
+P076,III,Bulevardul Regele Ferdinand I al României,47.157271,27.576533,0
+P077,III,Bulevardul Regele Mihai I al României,47.152073,27.593095,0
+P078,III,Bulevardul Ștefan cel Mare și Sfânt,47.164848,27.58055,0
+P079,III,Calea Galata,47.152779,27.568893,0
+P080,III,Calea Galata,47.148444,27.569441,0
+P081,III,Strada Agatha Bârsescu,47.162512,27.58494,0
+P082,III,Strada Anastasie Panu,47.160267,27.590249,0
+P083,III,Strada Arcu,47.166506,27.577198,0
+P084,III,Strada Arhitect George Matei Cantacuzino,47.162138,27.579979,0
+P085,III,Strada Aurel Vlaicu,47.15391,27.632052,0
+P086,III,Strada Aurel Vlaicu,47.15292,27.643565,0
+P087,III,Strada Cerna,47.156252,27.570403,0
+P088,III,Strada Ciric,47.164616,27.6135,0
+P089,III,Strada Ciurchi,47.15506,27.616608,0
+P090,III,Strada Dealu Bucium,47.13266,27.627689,1
+P091,III,Strada Dealu Bucium,47.127074,27.631808,1
+P092,III,Strada Dealul Crăițelor,47.094033,27.609677,0
+P093,III,Strada Dudescu,47.160916,27.610119,0
+P094,III,Strada Elena Doamna,47.161035,27.596006,0
+P095,III,Strada Eternitate,47.164853,27.604239,0
+P096,III,Strada Eternitate,47.166723,27.59562,0
+P097,III,Strada Fermei,47.126299,27.599076,1
+P098,III,Strada Fermei,47.129915,27.601326,1
+P099,III,Strada George Enescu,47.164867,27.588222,0
+P100,III,Strada Gheorghe Săulescu,47.162801,27.574593,0
+P101,III,Strada Gării,47.166963,27.573272,0
+P102,III,Strada Han Tătar,47.158028,27.613395,0
+P103,III,Strada Hatman Șendrea,47.153248,27.573081,0
+P104,III,Strada Hlincea,47.129565,27.572484,0
+P105,III,Strada Iancu Bacalu,47.15837,27.584191,0
+P106,III,Strada Ion Creangă,47.161054,27.616194,0
+P107,III,Strada Libertății,47.139259,27.585081,0
+P108,III,Strada Plopii Fără Soț,47.121312,27.632735,0
+P109,III,Strada Primăverii,47.139181,27.692765,0
+P110,III,Strada Principală,47.077731,27.626684,0
+P111,III,Strada Păun,47.110937,27.65234,1
+P112,III,Strada Păun,47.11285,27.643766,1
+P113,III,Strada Păun,47.116377,27.636559,1
+P114,III,Strada Regina Maria,47.091454,27.611028,0
+P115,III,Strada Sf Petru,47.081345,27.640358,0
+P116,III,Strada Sfinții Petru și Pavel,47.104749,27.665147,0
+P117,III,Strada Sfinții Petru și Pavel,47.099552,27.661553,0
+P118,III,Strada Sfinții Petru și Pavel,47.093905,27.660375,0
+P119,III,Strada Sfânta Maria,47.094906,27.619516,0
+P120,III,Strada Sfânta Maria,47.100599,27.622905,0
+P121,III,Strada Sfânta Mina,47.08774,27.608812,0
+P122,III,Strada Sfântul Ilie,47.117531,27.602252,1
+P123,III,Strada Sfântul Ilie,47.111351,27.603976,1
+P124,III,Strada Sfântul Ilie,47.105284,27.604264,1
+P125,III,Strada Sfântul Ilie,47.099146,27.606107,1
+P126,III,Strada Sfântul Lazăr,47.157599,27.591614,0
+P127,III,Strada Sfântul Petru,47.085745,27.637815,0
+P128,III,Strada Smârdan,47.157855,27.596423,0
+P129,III,Strada Traian Vuia,47.082214,27.635235,0
+P130,III,Strada Tătărași,47.162362,27.601237,0
+P131,III,Strada Vișan,47.122581,27.600557,1
+P132,III,Strada Ștefan Cortez,47.128945,27.592777,1
+P133,III,Strada Ștefan Cortez,47.124129,27.587331,1
+P134,III,Strada Ștefan Cortez,47.117914,27.586812,1
+P135,III,Strada Ștefan Cortez,47.111762,27.585606,1
+P136,III,Strada Mânăstirii / Șoseaua Iași-Hlincea,47.118169,27.58028,0
+P137,III,Șoseaua Bârnova / Strada Sfânta Maria,47.103808,27.62431,0
+P138,III,Șoseaua Bârnova,47.107619,27.622302,1
+P139,III,Șoseaua Bârnova,47.11339,27.621714,1
+P140,III,Șoseaua Bârnova,47.119505,27.621447,1
+P141,III,Șoseaua Iași-Hlincea,47.127851,27.577834,1
+P142,III,Șoseaua Tudor Neculai,47.14169,27.574374,0
+P143,III,Șoseaua Voinești,47.144778,27.567757,0

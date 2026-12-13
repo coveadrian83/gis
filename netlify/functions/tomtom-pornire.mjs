@@ -19,8 +19,9 @@ export function trebuiePornit(d = new Date()) {
   return o.data <= SFARSIT && ['Tue', 'Wed', 'Thu'].includes(o.zi) && (o.ora === 7 || o.ora === 17);
 }
 
-export async function porneste(token, fetchImpl = fetch) {
-  const r = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+// pornește o acțiune GitHub prin workflow_dispatch (implicit „Trafic TomTom (vârf)”; folosită și de tomtom-sud-pornire.mjs)
+export async function porneste(token, fetchImpl = fetch, workflow = WORKFLOW) {
+  const r = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'mobilitate-iasi' },
     body: JSON.stringify({ ref: 'main' }),

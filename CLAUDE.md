@@ -23,6 +23,12 @@
   GitHub `TOMTOM_KEY`, nu se pune în cod. Rulările „schedule” ale GitHub întârziau ore întregi, așa că acțiunea e pornită
   la oră fixă de funcția Netlify `netlify/functions/tomtom-pornire.mjs` (workflow_dispatch; variabila Netlify
   `GITHUB_ACTIONS_TOKEN`, token GitHub cu „Actions: read and write” doar pe depozit).
+- Trafic TomTom Iași Sud (Studiul 8, imobilitatea în zona Bucium): `.github/workflows/tomtom-iasi-sud.yml` +
+  `scripts/tomtom_iasi_sud.py`, luni–vineri din 15 în 15 minute între 06:30 și 09:00 (11 rulări × ~185 = ~2.035 de
+  cereri pe zi, plafon propriu 2.050), pornită de `netlify/functions/tomtom-sud-pornire.mjs`. Folosește altă cheie
+  („Claude KEY”, secretul GitHub `TOMTOM_KEY_SUD`), ca să nu împartă plafonul cu colectarea de vârf. Salvează tot pe
+  `date/tomtom`, în `data/tomtom/iasi_sud/colectare/AAAA-LL-ZZ/`; configurația (zone, trasee-etalon, puncte) e pe
+  `main`, în `data/tomtom/iasi_sud/`. Traseele-etalon E1 și E2 se sar până primesc coordonatele de destinație.
 
 ## Harta sănătății – referințe
 - Câte vehicule trebuie pe stradă: `data/transport/ctp_planificare.json` (planificarea S.C.T.P. din 8 sept. 2025),

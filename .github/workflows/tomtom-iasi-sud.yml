@@ -1,0 +1,65 @@
+# Colectarea TomTom pentru Studiul 8 – Imobilitatea traficului în zona Bucium (scripts/tomtom_iasi_sud.py).
+# Luni–vineri, din 15 în 15 minute între 06:30 și 09:00 ora României (11 rulări pe zi), pornită la oră fixă de funcția
+# Netlify netlify/functions/tomtom-sud-pornire.mjs, până la 30 aprilie 2027. Rezultatele se salvează pe branch-ul
+# date/tomtom, în data/tomtom/iasi_sud/ – NU pe main: niciun commit automat pe main, nicio publicare Netlify.
+# O rulare: 110 perechi OD + traseele-etalon (Routing) și 72 de puncte de viteză (Traffic Flow), ~185 de cereri;
+# ~2.035 pe zi. Cheia: secretul TOMTOM_KEY_SUD („Claude KEY”), separată de TOMTOM_KEY a colectării de vârf.
+# Poate fi pornită și manual (Actions → „Trafic TomTom Iași Sud” → Run workflow); „mod” = test face 2 cereri.
+name: Trafic TomTom Iași Sud
+
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "live+flux (rularea obișnuită), test (2 cereri) sau predictiv (~1.017 cereri, o singură dată)"
+        type: choice
+        options: [live+flux, test, predictiv]
+        default: live+flux
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tomtom-iasi-sud
+  cancel-in-progress: false
+
+jobs:
+  colectare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pregătește branch-ul de date (date/tomtom)
+        run: |
+          if [ "$(date -u +%F)" \> "2027-04-30" ]; then echo "Colectarea s-a încheiat (30 aprilie 2027)."; echo "GATA=1" >> "$GITHUB_ENV"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=5 origin date/tomtom; then
+            git worktree add -B date/tomtom ../date FETCH_HEAD
+          else
+            git worktree add -b date/tomtom ../date HEAD
+          fi
+      - name: Colectează
+        if: env.GATA != '1'
+        env:
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY_SUD }}
+          MOD: ${{ github.event.inputs.mod || 'live+flux' }}
+        run: |
+          if [ "$MOD" = "live+flux" ]; then EXTRA="--nucleu"; else EXTRA=""; fi
+          python3 scripts/tomtom_iasi_sud.py "$MOD" $EXTRA --out ../date/data/tomtom/iasi_sud
+      - name: Salvează pe branch-ul date/tomtom
+        if: env.GATA != '1'
+        working-directory: ../date
+        run: |
+          git add data/tomtom/iasi_sud
+          if git diff --cached --quiet; then echo "Nimic nou."; exit 0; fi
+          git commit -m "Trafic TomTom Iași Sud: $(TZ=Europe/Bucharest date +'%F %H:%M') (${{ github.event.inputs.mod || 'live+flux' }})"
+          for i in 1 2 3 4; do
+            git push origin date/tomtom && exit 0
+            sleep $((i * 5))
+            git fetch --depth=5 origin date/tomtom && git rebase FETCH_HEAD || git rebase --abort || true
+          done
+          exit 1
