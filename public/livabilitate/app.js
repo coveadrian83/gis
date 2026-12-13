@@ -36,6 +36,7 @@
       z.popv.sv = z.pop ? Math.round(r.sv_pub / z.pop * 100) / 100 : null;
       z.km2v.arbori = Math.round(r.arbori / z.km2 * 10) / 10;
       z.popv.arbori = z.pop ? Math.round(r.arbori / z.pop * 1000 * 10) / 10 : null;
+      if (r.acc300 != null) { z.raw.acces_sv = r.acc300; z.km2v.acces_sv = r.acc300; z.popv.acces_sv = r.acc300; }
     });
     var i = d.kpis.findIndex(function (k) { return k.k === 'parcuri'; });
     var sum = function (f) { return d.zones.reduce(function (s, z) { return s + (z.rsv ? z.rsv[f] : 0); }, 0); };
@@ -44,6 +45,10 @@
         w: 0.10, ok: true, total: sum('sv_pub'), osm: 'Registrul Spațiilor Verzi (parcuri, scuaruri, spații dintre blocuri, aliniamente; fără pădure și fără curțile școlilor, spitalelor, bisericilor, cimitirelor)' },
       { k: 'arbori', n: 'Arbori inventariați', d: 'Spații verzi și recreere', u_km2: 'arbori / km²', u_pop: 'arbori / 1.000 loc.',
         w: 0.05, ok: true, total: sum('arbori'), osm: 'Registrul Spațiilor Verzi, stratul arborilor' });
+    if (rsv.zones.some(function (r) { return r.acc300 != null; }))
+      d.kpis.splice(i + 2, 0, { k: 'acces_sv', n: 'Acces pe jos la un spațiu verde', d: 'Spații verzi și recreere',
+        u_km2: '% din locuitori la ≤ 300 m', u_pop: '% din locuitori la ≤ 300 m', w: 0.10, ok: true, total: null,
+        osm: 'Registrul Spațiilor Verzi (spații publice de cel puțin 0,5 ha, pragul OMS), rețeaua pietonală OSM a hărții 15 minute și populația 2020 pe caroiaj de 100 m' });
     d.rsv = rsv;
   }
 
@@ -90,7 +95,7 @@
       l.setPopupContent(popup(i));
     });
     var k = view === 'idx' ? null : K.filter(function (x) { return x.k === view; })[0];
-    $('viewNote').textContent = k ? k.n + ' – ' + unit(k) + '. Sursa: ' + (k.k === 'sv' || k.k === 'arbori' || (d0.sc && (k.k === 'scoli' || k.k === 'gradinite')) ? '' : 'OpenStreetMap, ') + k.osm.replace(/\.$/, '') + '.' :
+    $('viewNote').textContent = k ? k.n + ' – ' + unit(k) + '. Sursa: ' + (k.k === 'sv' || k.k === 'arbori' || k.k === 'acces_sv' || (d0.sc && (k.k === 'scoli' || k.k === 'gradinite')) ? '' : 'OpenStreetMap, ') + k.osm.replace(/\.$/, '') + '.' :
       'Indicele unificat: media ponderată a celor ' + K.filter(function (x) { return W[x.k] > 0; }).length + ' indicatori activi, scalată la 1–10.';
     $('rankRaw').textContent = k ? 'Valoare' : '';
     var order = Z.map(function (z, i) { return i; }).sort(function (a, b) { return (current(b) || 0) - (current(a) || 0); });
@@ -120,6 +125,7 @@
       h += '<tr><td>' + k.n + (W[k.k] ? '' : ' <span class="u">(pondere 0)</span>') + '<div class="u">' + nf(vals(k.k)[i], digits(k)) + ' ' + unit(k) + '</div></td><td><b>' + nf(scores.per[k.k][i], 1) + '</b></td></tr>';
     });
     if (z.rsv && z.pop) h += '</table><p class="u">Registrul Spațiilor Verzi: ' + nf(z.rsv.sv_pub / z.pop, 1) + ' m²/loc. amenajat cu acces public; ' +
+      (z.rsv.acc300 != null ? 'au un spațiu verde public ≥ 0,5 ha la 300 m pe jos ' + nf(z.rsv.acc300, 0) + '% din locuitori, la 500 m ' + nf(z.rsv.acc500, 0) + '%; ' : '') +
       nf(z.rsv.sv_tot / z.pop, 1) + ' m²/loc. cu tot cu pădure și spațiile cu acces restricționat (norma OUG 114/2007: 26 m²/loc.)' +
       (z.rsv.padure ? '; pădure ' + nf(z.rsv.padure / 1e4, 1) + ' ha' : '') + '.</p>';
     else h += '</table>';
