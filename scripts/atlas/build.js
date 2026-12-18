@@ -248,6 +248,18 @@ async function main() {
   }
 
   // ---------- 4. Durata mediană
+  // Bucium: drumul e lung și pentru că aproape nimic nu se face în cartier (puține dotări, plecare în masă dimineața)
+  function bucNota() {
+    const B = 'IAS-Z10'; if (!U[B]) return '';
+    const P = R.filter((r) => !isGPS(r) && r.o === B), M = P.filter((r) => mm(r.departure_time) >= 300 && mm(r.departure_time) < 600);
+    if (M.length < 30) return '';
+    const inLoc = P.filter((r) => r.d === B).length, cnt = (ids) => M.filter((r) => ids.includes(r.d)).length;
+    const pr = (k) => Math.round((100 * k) / M.length) + '%';
+    const PR = ['IAS-Z14', 'IAS-Z01', 'IAS-Z16'].filter((id) => U[id]);
+    const scop = (p) => M.filter((r) => r.purpose === p).length;
+    const dt = (ST.dotari || {})[U[B].n];
+    return `<b>Bucium</b>: drumul e lung și pentru că cartierul are foarte puține dotări publice, servicii și școli${dt ? ` (${dt.total} dotări în OpenStreetMap, față de ${(ST.dotari[U['IAS-Z15']?.n] || {}).total ?? '–'} în Centru)` : ''}. Din ${nde(P.length, 'plecări')} raportate din Bucium, doar ${inLoc} ${inLoc === 1 ? 'rămâne' : 'rămân'} în cartier; ${nde(M.length, 'drumuri')} pornesc dimineața (05:00–10:00), ${pr(scop('work'))} spre muncă și ${pr(scop('education'))} spre școală sau facultate: un exod zilnic, de dimineață. Merg spre Centru (${pr(cnt(['IAS-Z15']))}), Copou (${pr(cnt(['IAS-Z05']))}) și în jurul Podului Roș, spre Cantemir, Bularga și Studențesc (${pr(cnt(PR))}).`;
+  }
   {
     const c = (u) => (u.o < 10 ? 'hatch' : u.med < 30 ? 'var(--t1)' : u.med < 45 ? 'var(--t2)' : u.med < 60 ? 'var(--t3)' : 'var(--t4)');
     const fz = (id) => (id === IASI_UAT ? 'var(--q0)' : c(U[id])), fi = (id) => (isZ(id) ? c(U[id]) : id === IASI_UAT ? 'var(--q0)' : 'var(--ctx)');
@@ -261,7 +273,8 @@ async function main() {
       legend('Minute, mediană', [[sw('var(--t1)'), 'sub 30 min'], [sw('var(--t2)'), '30–44'], [sw('var(--t3)'), '45–59'], [sw('var(--t4)'), '60 min sau mai mult'], [swHatch, 'sub 10 plecări']]) + '\n' +
       notes([`Cele mai lungi drumuri pornesc din <b>${comName(lng[0].id)}</b> (${fmt(lng[0].med)} min, n=${lng[0].o}) și din <b>${comName(lng[1].id)}</b> (${fmt(lng[1].med)} min).`,
         `Cele mai scurte: ${sh.map((u) => `${comName(u.id)} (${fmt(u.med)} min)`).join(', ')}.`,
-        'Durata depinde și de destinație și de modul de transport; harta compară locuri de plecare, nu calitatea drumului.']) + '\n' +
+        bucNota(),
+        'Durata depinde și de destinație și de modul de transport; harta compară locuri de plecare, nu calitatea drumului.'].filter(Boolean)) + '\n' +
       table('Datele hărții', ['Unitate de plecare', 'Plecări', 'Mediană'], V.map((u) => [u.n, u.o, fmt(u.med) + '′']));
     sections.push(section('durata', 'Durata mediană', 'Harta 4', 'Cât durează drumul, după locul de plecare', 'Durata mediană a deplasărilor care pornesc din fiecare unitate, spre orice destinație. Apar doar unitățile cu cel puțin 10 plecări; restul sunt hașurate.', body));
   }
