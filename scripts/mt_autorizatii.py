@@ -176,9 +176,10 @@ def parseaza_articol(pagina, url=""):
 
     for li in re.findall(r"<li[^>]*>(.*?)</li>", corp, re.S):
         t = text_curat(li)
-        cheie, sep, val = t.partition(" - ")
-        if not sep:
+        m_li = re.match(r"(.*?)\s[-–]\s*(.*)$", t)
+        if not m_li:
             continue
+        cheie, val = m_li.groups()
         k = cheie.lower()
         val = val.strip()
         if "cerere" in k:
