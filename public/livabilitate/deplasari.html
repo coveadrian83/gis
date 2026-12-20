@@ -28,15 +28,15 @@
     .kpis div { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
     .kpis b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
     .kpis small { color: var(--muted); font-size: 12px; }
-    .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; align-items: start; }
+    .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
     #map { height: 460px; border: 1px solid var(--line); border-radius: 4px; }
     .leaflet-container { background: #f1efe9; }
     .basemap { filter: grayscale(1) contrast(.85) brightness(1.08); opacity: .7; }
     .zone-label { background: rgba(255,255,255,.85); border: 0; box-shadow: none; font-size: 11px; font-weight: 600; padding: 1px 4px; }
     .zone-label::before { display: none; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-    th, td { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-    th:first-child, td:first-child { text-align: left; white-space: normal; }
+    th, td { padding: 4px 0 4px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; white-space: normal; padding-left: 0; }
     th { font-size: 12px; font-weight: 600; }
     tr.sel td { background: #ece7da; font-weight: 600; }
     .bar { display: inline-block; height: 8px; background: var(--car); border-radius: 0 4px 4px 0; vertical-align: middle; margin-right: 6px; }
@@ -46,7 +46,7 @@
     .tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 1000; }
     .tw { overflow-x: auto; }
     .chart { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
-    @media (max-width: 800px) { .two { grid-template-columns: 1fr; } #map { height: 360px; } h1 { font-size: 25px; } select { min-width: 0; width: 100%; } }
+    @media (max-width: 800px) { .two { grid-template-columns: minmax(0, 1fr); } #map { height: 360px; } h1 { font-size: 25px; } select { min-width: 0; width: 100%; } #bands .note { display: block; } #bands td { vertical-align: top; } #bands td:first-child { white-space: nowrap; } }
   </style>
 </head>
 <body>

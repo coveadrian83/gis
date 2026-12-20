@@ -70,7 +70,7 @@
       var x = L + i * bw;
       if (os) s += '<rect x="' + (x + 3) + '" y="' + y(os[i]) + '" width="' + Math.max(1, bw - 6) + '" height="' + (y(0) - y(os[i])) + '" rx="3" fill="var(--car)" data-i="' + i + '"/>';
       s += '<rect x="' + x + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent" data-i="' + i + '"/>';
-      s += '<text x="' + (x + bw / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + lab + '</text>';
+      if (bw >= 34 || i % 2 === 1) s += '<text x="' + (x + bw / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + lab + '</text>';
     });
     s += '<polyline fill="none" stroke="#15171a" stroke-width="2" points="' + cs.map(function (v, i) { return (L + i * bw + bw / 2) + ',' + y(v); }).join(' ') + '"/>';
     if (!os) s += '<text x="' + (W / 2) + '" y="' + (T + 16) + '" text-anchor="middle">Prea puține plecări spre muncă / școală pentru zona aleasă (sub ' + D.min_trips + ')</text>';
