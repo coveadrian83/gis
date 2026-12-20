@@ -2,23 +2,25 @@
 """Autorizațiile de construire emise de Ministerul Transporturilor și Infrastructurii (MTI).
 
 Sursa: https://mt.ro/interes-public/alte-informatii/autorizatii-de-construire
-Fiecare an are o categorie (…/autorizatii-<an>) cu câte o pagină pe autorizație (…/autorizatii-<an>/a<N>).
+Fiecare an are o categorie (…/autorizatii-<an>) cu câte o pagină pe autorizație; adresele diferă de la an la
+an (a9, a2022-61, autorizatia2025-113), așa că paginile se găsesc din listele categoriei (paginare ?start=N).
+Din 2026 categoria are în plus o subcategorie „arhiva-autorizatii-<an>” (aceleași pagini) și un tabel
+(„tabel-autorizatii-<an>”, formatul Legii 169/2026) cu beneficiar, amplasament, valoare, POT/CUT etc.
+
 Din fiecare pagină se extrag: numărul și data autorizației, obiectul lucrării, numărul cererii,
 valabilitatea, durata de execuție și linkurile către PDF-uri (autorizația și anexa).
 
-Paginile se găsesc din lista categoriei (cu paginare Joomla ?start=N), din legăturile „Prec/Următor”
-dintre articole și prin încercarea adreselor a1, a2, … până la câteva lipsuri consecutive.
-
-mt.ro poate refuza conexiunile din afara României; rulați scriptul de pe o conexiune din România.
-Alternativ, salvați paginile din browser („Save page as” / „View source”) într-un director și rulați
-cu --din-fisiere <director>: scriptul citește toate fișierele .html de acolo, fără rețea.
+mt.ro refuză adesea conexiunile din afara României. Dacă nu răspunde direct, scriptul trece automat
+prin cititorul public r.jina.ai (care descarcă pagina de pe serverele lui), cu cel mult 20 de cereri pe minut.
+Alternativ, salvați paginile din browser într-un director și rulați cu --din-fisiere <director> (fără rețea).
 
 Rulare (doar biblioteca standard Python):
-    python scripts/mt_autorizatii.py                     # anii 2020–anul curent
-    python scripts/mt_autorizatii.py --ani 2021,2026
+    python scripts/mt_autorizatii.py                     # anii 2021–anul curent
+    python scripts/mt_autorizatii.py --ani 2025,2026
     python scripts/mt_autorizatii.py --descarca-pdf      # salvează și PDF-urile în cache/mt_autorizatii/pdf/
     python scripts/mt_autorizatii.py --din-fisiere ~/Downloads/mt
-Rezultate: data/mt_autorizatii.csv, data/mt_autorizatii.json.
+Rezultate: data/mt_autorizatii.csv, data/mt_autorizatii.json (câte un rând pe pagina de autorizație),
+           data/mt_autorizatii_tabel.csv (rândurile tabelelor anuale, unde există).
 Cache HTML (nu se publică): cache/mt_autorizatii/.
 """
 import argparse
@@ -40,41 +42,74 @@ RADACINA = Path(__file__).resolve().parent.parent
 CACHE = RADACINA / "cache" / "mt_autorizatii"
 IESIRE_CSV = RADACINA / "data" / "mt_autorizatii.csv"
 IESIRE_JSON = RADACINA / "data" / "mt_autorizatii.json"
+IESIRE_TABEL = RADACINA / "data" / "mt_autorizatii_tabel.csv"
+CITITOR = "https://r.jina.ai/"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
-PAUZA = 1.0  # secunde între cereri
-LIPSURI_MAX = 5  # câte a<N> lipsă consecutive opresc căutarea pe un an
+PAUZA = 1.0  # secunde între cereri directe
+PAUZA_CITITOR = 3.2  # r.jina.ai: cel mult 20 de cereri pe minut fără cheie
+AN_START = 2021
 
 CAMPURI = [
     "an", "nr", "data_emitere", "titlu", "obiect", "nr_inregistrare_cerere",
     "nr_inregistrare_autorizatie", "valabilitate", "durata_executie",
     "pdf_autorizatie", "pdf_anexa", "alte_pdf", "publicat", "url",
 ]
+# Coloanele tabelului anual (Legea 169/2026), în ordinea de pe site: 0, a), a1), b) … j)
+CAMPURI_TABEL = [
+    "nr_crt", "nr_data_ac", "beneficiar", "titlu", "amplasament", "capacitati_tehnice", "pot_cut",
+    "retrageri", "suprafete_construite", "suprafata_teren", "regim_inaltime", "valoare_lei_fara_tva",
+    "durata_executie", "aviz_patrimoniu", "aviz_mediu", "plan_situatie", "fatade",
+]
+prin_cititor = False  # devine True la primul refuz al conexiunii directe
 
 
 # ---------------------------------------------------------------- rețea
 
+def _cere(url, antete, pauza):
+    req = urllib.request.Request(url, headers=antete)
+    for incercare in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                date = r.read()
+            time.sleep(pauza)
+            return date
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if incercare == 3 or e.code not in (429, 500, 502, 503, 504):
+                raise
+            time.sleep(20 if e.code == 429 else 2 ** (incercare + 1))
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if incercare == 3:
+                raise
+            time.sleep(2 ** (incercare + 1))
+
+
 def descarca(url, binar=False):
     """Întoarce conținutul URL-ului sau None la 404. Folosește cache pe disc."""
+    global prin_cititor
     cheie = re.sub(r"[^A-Za-z0-9._-]+", "_", url.replace(BAZA, ""))[:180] or "index"
     fisier = CACHE / ("pdf" if binar else "html") / cheie
     if fisier.exists():
         return fisier.read_bytes() if binar else fisier.read_text("utf-8")
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ro-RO,ro;q=0.9"})
-    for incercare in range(3):
+    direct = {"User-Agent": UA, "Accept-Language": "ro-RO,ro;q=0.9"}
+    date = None
+    if not prin_cititor or binar:
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                date = r.read()
-            break
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            if incercare == 2:
+            date = _cere(url, direct, PAUZA)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if binar:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
-            if incercare == 2:
-                raise
-        time.sleep(2 ** (incercare + 1))
-    time.sleep(PAUZA)
+            print(f"mt.ro nu răspunde direct ({e}); continui prin {CITITOR}", file=sys.stderr)
+            prin_cititor = True
+    if prin_cititor and not binar:
+        date = _cere(CITITOR + url, {"X-Return-Format": "html", "User-Agent": UA}, PAUZA_CITITOR)
+        # Cititorul întoarce 200 și pentru paginile lipsă; Joomla le marchează cu „404”.
+        if date is not None and b'itemprop="articleBody"' not in date and b'<table' not in date \
+                and b'list-title' not in date and b'"404"' in date[:5000]:
+            date = None
+    if date is None:
+        return None
     fisier.parent.mkdir(parents=True, exist_ok=True)
     fisier.write_bytes(date)
     return date if binar else date.decode("utf-8", "replace")
@@ -93,22 +128,31 @@ def absolut(href):
     return urllib.parse.urljoin(BAZA + "/", html.unescape(href))
 
 
-def linkuri_articole(pagina, an):
-    """Adresele articolelor dintr-o pagină (listă de categorie sau articol, prin Prec/Următor)."""
-    tipar = re.compile(r'href="(%s/autorizatii-%d/[^"#?]+)"' % (re.escape(CATEGORIE), an))
-    return {absolut(m) for m in tipar.findall(pagina)}
+def linkuri_categorie(pagina, cale):
+    """Din pagina unei categorii: (pagini de listă ?start=N, articole, subcategorii arhiva-/tabel-)."""
+    liste, articole, subcat = set(), set(), set()
+    for href in re.findall(r'href="(%s(?:/[^"#]+|\?start=\d+))"' % re.escape(cale), pagina):
+        href = html.unescape(href)
+        rest = href[len(cale) + 1:] if href.startswith(cale + "/") else href[len(cale):]
+        if re.fullmatch(r"\?start=\d+", rest):
+            liste.add(absolut(href))
+            continue
+        if not rest or "?" in rest or "/" in rest:
+            continue
+        (subcat if rest.startswith(("arhiva-", "tabel-")) else articole).add(absolut(href))
+    return liste, articole, subcat
 
 
 def parseaza_articol(pagina, url=""):
     """Extrage câmpurile unei autorizații din HTML-ul paginii ei. Întoarce None dacă nu e o autorizație."""
-    m = re.search(r'<h2 itemprop="headline">(.*?)</h2>', pagina, re.S)
+    m = re.search(r'<h2[^>]*itemprop="headline"[^>]*>(.*?)</h2>', pagina, re.S)
     if not m:
         return None
     titlu = text_curat(m.group(1))
     if not url:
         m_url = re.search(r'"current_link":"([^"]+)"', pagina)
         url = m_url.group(1).replace("\\/", "/") if m_url else ""
-    corp = re.search(r'<div itemprop="articleBody">(.*?)</div>\s*(?:<nav|<div class="article)', pagina, re.S)
+    corp = re.search(r'<div[^>]*itemprop="articleBody"[^>]*>(.*?)(?:<nav|<div class="article|<ul class="pager)', pagina, re.S)
     corp = corp.group(1) if corp else pagina
 
     r = {c: "" for c in CAMPURI}
@@ -132,7 +176,9 @@ def parseaza_articol(pagina, url=""):
 
     for li in re.findall(r"<li[^>]*>(.*?)</li>", corp, re.S):
         t = text_curat(li)
-        cheie, _, val = t.partition(" - ")
+        cheie, sep, val = t.partition(" - ")
+        if not sep:
+            continue
         k = cheie.lower()
         val = val.strip()
         if "cerere" in k:
@@ -168,34 +214,59 @@ def parseaza_articol(pagina, url=""):
     return r
 
 
-# ---------------------------------------------------------------- colectare
+def celule(rand):
+    """Celulele unui rând de tabel, cu cele unite (colspan) repetate, ca să rămână aliniate cu antetul."""
+    rez = []
+    for atrib, continut in re.findall(r"<t[dh]([^>]*)>(.*?)</t[dh]>", rand, re.S):
+        m = re.search(r'colspan="(\d+)"', atrib)
+        rez += [text_curat(continut)] * (int(m.group(1)) if m else 1)
+    return rez
 
-def articole_an(an):
-    baza = f"{BAZA}{CATEGORIE}/autorizatii-{an}"
-    gasite = set()
-    for start in range(0, 2000, 10):
-        pagina = descarca(f"{baza}?start={start}" if start else baza)
+
+def parseaza_tabel(pagina, url=""):
+    """Rândurile tabelului anual de autorizații (primul tabel cu antetul „Nr. crt.”)."""
+    for tabel in re.findall(r"<table.*?</table>", pagina, re.S):
+        randuri = [celule(r) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", tabel, re.S)]
+        if not randuri or not randuri[0] or not randuri[0][0].lower().startswith("nr"):
+            continue
+        antet = randuri[0]
+        # Coloanele unite din antet apar de două ori; se păstrează prima apariție a fiecărui titlu.
+        pozitii = [i for i, t in enumerate(antet) if t and (i == 0 or t != antet[i - 1])]
+        rez = []
+        for r in randuri[1:]:
+            if not r or not re.fullmatch(r"[1-9]\d*", r[0]):
+                continue
+            valori = [r[i] if i < len(r) else "" for i in pozitii]
+            d = dict(zip(CAMPURI_TABEL, valori + [""] * (len(CAMPURI_TABEL) - len(valori))))
+            d = {k: ("" if v in ("-", "–") else v) for k, v in d.items()}
+            d["url"] = url
+            rez.append(d)
+        return rez
+    return []
+
+
+def colecteaza_categorie(cale, articole, tabele, vizitate):
+    """Parcurge o categorie (cu paginile ei de listă și subcategoriile) și adună articolele și tabelele."""
+    coada = [BAZA + cale]
+    while coada:
+        url = coada.pop(0)
+        if url in vizitate:
+            continue
+        vizitate.add(url)
+        pagina = descarca(url)
         if pagina is None:
-            break
-        noi = linkuri_articole(pagina, an) - gasite
-        if not noi:
-            break
-        gasite |= noi
-    lipsuri, n = 0, 1
-    while lipsuri < LIPSURI_MAX:
-        url = f"{baza}/a{n}"
-        if url not in gasite:
-            pagina = descarca(url)
-            if pagina is None or "itemprop=\"headline\"" not in pagina:
-                lipsuri += 1
+            continue
+        liste, art, subcat = linkuri_categorie(pagina, cale)
+        articole |= art
+        coada += sorted(liste - vizitate)
+        for sc in sorted(subcat):
+            sub = urllib.parse.urlparse(sc).path
+            if sub.rsplit("/", 1)[-1].startswith("tabel-"):
+                if sc not in vizitate:
+                    vizitate.add(sc)
+                    tabele[sc] = parseaza_tabel(descarca(sc) or "", sc)
             else:
-                lipsuri = 0
-                gasite.add(url)
-                gasite |= linkuri_articole(pagina, an)
-        else:
-            lipsuri = 0
-        n += 1
-    return sorted(gasite)
+                colecteaza_categorie(sub, articole, tabele, vizitate)
 
 
 def ordine(r):
@@ -207,30 +278,30 @@ def ordine(r):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--ani", help="ani separați prin virgulă (implicit 2020–anul curent)")
+    ap.add_argument("--ani", help=f"ani separați prin virgulă (implicit {AN_START}–anul curent)")
     ap.add_argument("--din-fisiere", type=Path, help="director cu pagini HTML salvate din browser (fără rețea)")
     ap.add_argument("--descarca-pdf", action="store_true", help="salvează și PDF-urile în cache")
     a = ap.parse_args()
 
-    rezultate = {}
+    rezultate, tabele = {}, {}
     if a.din_fisiere:
         for f in sorted(a.din_fisiere.rglob("*.htm*")):
-            r = parseaza_articol(f.read_text("utf-8", "replace"))
+            pagina = f.read_text("utf-8", "replace")
+            r = parseaza_articol(pagina)
             if r:
                 rezultate[r["url"] or str(f)] = r
+            elif "<table" in pagina:
+                tabele[str(f)] = parseaza_tabel(pagina, str(f))
     else:
-        ani = [int(x) for x in a.ani.split(",")] if a.ani else list(range(2020, dt.date.today().year + 1))
+        ani = [int(x) for x in a.ani.split(",")] if a.ani else list(range(AN_START, dt.date.today().year + 1))
         for an in ani:
-            try:
-                urluri = articole_an(an)
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-                sys.exit(f"mt.ro nu răspunde ({e}). Încercați de pe o conexiune din România sau cu --din-fisiere.")
-            print(f"{an}: {len(urluri)} pagini", file=sys.stderr)
-            for url in urluri:
+            articole, vizitate = set(), set()
+            colecteaza_categorie(f"{CATEGORIE}/autorizatii-{an}", articole, tabele, vizitate)
+            print(f"{an}: {len(articole)} pagini de autorizație", file=sys.stderr)
+            for url in sorted(articole):
                 r = parseaza_articol(descarca(url) or "", url)
                 if r:
                     rezultate[url] = r
-
     randuri = sorted(rezultate.values(), key=ordine)
     if a.descarca_pdf:
         for r in randuri:
@@ -244,6 +315,13 @@ def main():
         w.writeheader()
         w.writerows(randuri)
     IESIRE_JSON.write_text(json.dumps(randuri, ensure_ascii=False, indent=1), "utf-8")
+    randuri_tabel = [r for t in tabele.values() for r in t]
+    if randuri_tabel:
+        with IESIRE_TABEL.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=CAMPURI_TABEL + ["url"])
+            w.writeheader()
+            w.writerows(randuri_tabel)
+        print(f"{len(randuri_tabel)} rânduri de tabel → {IESIRE_TABEL.relative_to(RADACINA)}", file=sys.stderr)
     print(f"{len(randuri)} autorizații → {IESIRE_CSV.relative_to(RADACINA)}, {IESIRE_JSON.relative_to(RADACINA)}",
           file=sys.stderr)
 
