@@ -7,8 +7,9 @@ an (a9, a2022-61, autorizatia2025-113), așa că paginile se găsesc din listele
 Din 2026 categoria are în plus o subcategorie „arhiva-autorizatii-<an>” (aceleași pagini) și un tabel
 („tabel-autorizatii-<an>”, formatul Legii 169/2026) cu beneficiar, amplasament, valoare, POT/CUT etc.
 
-Din fiecare pagină se extrag: numărul și data autorizației, obiectul lucrării, numărul cererii,
-valabilitatea, durata de execuție și linkurile către PDF-uri (autorizația și anexa).
+Din fiecare pagină se extrag: numărul și data autorizației, obiectul lucrării, solicitantul (din 2024), numărul cererii,
+valabilitatea, durata de execuție și linkurile către PDF-uri: autorizația, anexa, alte documente (îndreptări de
+eroare, rectificări) și, separat, linkurile spre documentele altei autorizații (greșeli de pe site).
 
 mt.ro refuză adesea conexiunile din afara României. Dacă nu răspunde direct, scriptul trece automat
 prin cititorul public r.jina.ai (care descarcă pagina de pe serverele lui), cu cel mult 20 de cereri pe minut.
@@ -50,9 +51,9 @@ PAUZA_CITITOR = 3.2  # r.jina.ai: cel mult 20 de cereri pe minut fără cheie
 AN_START = 2021
 
 CAMPURI = [
-    "an", "nr", "data_emitere", "titlu", "obiect", "nr_inregistrare_cerere",
+    "an", "nr", "data_emitere", "titlu", "obiect", "solicitant", "nr_inregistrare_cerere",
     "nr_inregistrare_autorizatie", "valabilitate", "durata_executie",
-    "pdf_autorizatie", "pdf_anexa", "alte_pdf", "publicat", "url",
+    "pdf_autorizatie", "pdf_anexa", "alte_pdf", "pdf_alta_autorizatie", "publicat", "url",
 ]
 # Coloanele tabelului anual (Legea 169/2026), în ordinea de pe site: 0, a), a1), b) … j)
 CAMPURI_TABEL = [
@@ -196,22 +197,87 @@ def parseaza_articol(pagina, url=""):
         elif "executie" in k or "execuție" in k:
             r["durata_executie"] = val
 
-    # PDF-uri: fiecare link „descarcare” aparține etichetei din fața lui (Autorizatie / Anexa).
-    # Paginile conțin uneori linkuri rătăcite din alte autorizații; se păstrează doar cele cu text.
-    alte = []
+    # Din 2024 datele sunt într-un tabel: orizontal (rând de antet + rând de valori) sau vertical (etichetă | valoare).
+    # Uneori antetul și valorile sunt în două tabele separate, așa că rândurile tuturor tabelelor se citesc împreună.
+    randuri = [celule(x) for t in re.findall(r"<table.*?</table>", corp, re.S)
+               for x in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)]
+    randuri = [x for x in randuri if any(x)]
+    if randuri:
+        if len(randuri) == 2 and len(randuri[0]) > 2:
+            perechi = zip(randuri[0], randuri[1])
+        else:
+            perechi = [(x[0], x[1]) for x in randuri if len(x) >= 2]
+        for eticheta, val in perechi:
+            k = eticheta.lower()
+            if not val:
+                continue
+            if k.startswith("nr./data") or k.startswith("nr/data"):
+                m_d = re.search(r"(\d+)\s*/\s*(\d{1,2}\.\d{1,2}\.\d{4})", val)
+                if m_d:
+                    r["nr"] = r["nr"] or str(int(m_d.group(1)))
+                    r["data_emitere"] = r["data_emitere"] or m_d.group(2)
+            elif "solicitant" in k and "cerere" not in k:
+                r["solicitant"] = val
+            elif "cerere" in k:
+                r["nr_inregistrare_cerere"] = r["nr_inregistrare_cerere"] or val
+            elif "denumire" in k:
+                r["obiect"] = val.strip("„”\"“ ") or r["obiect"]
+            elif "valabilitate" in k:
+                r["valabilitate"] = r["valabilitate"] or val
+            elif "execu" in k:
+                r["durata_executie"] = r["durata_executie"] or val
+
+    # PDF-uri: eticheta e textul linkului („Text”, „Anexa”) sau, la paginile vechi, textul dinaintea lui
+    # („Autorizatie … descarcare”, „Anexa - descarcare”, titlul „Autorizația”/„Anexa” deasupra butonului).
+    # Paginile conțin uneori linkuri rătăcite din alte autorizații, fără text; acestea se ignoră.
+    alte, straine = [], []
     for m_a in re.finditer(r'<a\s+href="([^"]+\.pdf)"[^>]*>(.*?)</a>', corp, re.S | re.I):
-        if not text_curat(m_a.group(2)):
+        text = text_curat(m_a.group(2)).lower()
+        if not text:
             continue
         link = absolut(m_a.group(1))
+        if link in (r["pdf_autorizatie"], r["pdf_anexa"]) or link in alte or link in straine:
+            continue
+        # Linkuri spre documentele altei autorizații (greșeli de pe site): numărul din numele fișierului
+        # (sau, dacă lipsește, cel al dosarului …/<an>/<nr>/) diferă de numărul paginii.
+        nume = urllib.parse.unquote(link.rsplit("/", 1)[-1])
+        m_nr = re.search(r"AC[\s_]*(?:nr\.?\s*)?0*(\d{1,3})(?!\d)", nume, re.I) or \
+            re.search(r"/(\d{1,3})/[^/]+$", link)
+        if m_nr and r["nr"] and int(m_nr.group(1)) != int(r["nr"]):
+            straine.append(link)
+            continue
         inainte = text_curat(corp[max(0, m_a.start() - 300):m_a.start()]).lower()
-        eticheta = inainte.rsplit("descarcare", 1)[-1]
+        if text in ("descarcare", "vizualizare"):
+            inainte = inainte.rsplit("descarcare", 1)[-1]
+            # eticheta cea mai apropiată de link: „anexa” sau „autorizația”, care apare ultima
+            eticheta = "anex" if inainte.rfind("anex") > inainte.rfind("autoriza") else "autoriza"
+        else:
+            eticheta = text
+        # Numele fișierului e cel mai sigur indiciu; eticheta din pagină contează doar când numele nu spune nimic.
+        nume_mic = nume.lower()
+        if re.search(r"(?:i|î)ndreptare|rectificare|eroare|omisiune", nume_mic):
+            eticheta = "altul"
+        elif "anex" in nume_mic:
+            eticheta = "anex"
+        elif re.match(r"ac[\s_]*(?:nr)?", nume_mic):
+            eticheta = "autoriza"
         if "anex" in eticheta and not r["pdf_anexa"]:
             r["pdf_anexa"] = link
-        elif "autoriza" in eticheta and not r["pdf_autorizatie"]:
+        elif ("autoriza" in eticheta or eticheta == "text") and not r["pdf_autorizatie"]:
             r["pdf_autorizatie"] = link
         else:
             alte.append(link)
+    # Câteva pagini din 2024 au documentele încorporate din Google Drive, în ordinea autorizație, anexă.
+    for link in re.findall(r'<iframe[^>]+src="(https://drive\.google\.com/[^"]+)"', corp):
+        link = html.unescape(link).replace("/preview", "/view")
+        if not r["pdf_autorizatie"]:
+            r["pdf_autorizatie"] = link
+        elif not r["pdf_anexa"]:
+            r["pdf_anexa"] = link
+        else:
+            alte.append(link)
     r["alte_pdf"] = " ".join(alte)
+    r["pdf_alta_autorizatie"] = " ".join(straine)
     return r
 
 
