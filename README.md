@@ -121,6 +121,21 @@ acceptată – ex. 8 % pentru scaun rulant/cărucior). Totul rulează în browse
   același calcul ca pagina (`public/15min/core.js`).
 - Metodologia și limitele: `public/15min/metodologie.html`.
 
+## Autorizații de construire în transporturi (`/autorizatii/`)
+
+Harta autorizațiilor de construire emise de Ministerul Transporturilor și Infrastructurii din 2021 (mt.ro).
+
+- **Colectare**: `python scripts/mt_autorizatii.py` → `data/mt_autorizatii.csv` / `.json` și `data/mt_autorizatii_tabel.csv`.
+- **Localizare**: `python scripts/mt_harta.py` → `public/data/mt_autorizatii.geojson` (puncte),
+  `mt_autorizatii_trasee.geojson` (tronsoane) și `mt_autorizatii_de_verificat.csv` (aproximative / nelocalizate).
+  Prima rulare descarcă rețeaua din OpenStreetMap (Overpass) în `cache/`; următoarele durează circa un minut.
+- mt.ro nu publică coordonate: poziția vine din textul autorizației („DN 10 km 90+265”), măsurată pe traseul OSM și
+  corectată cu bornele kilometrice cartate. Fiecare punct poartă câmpul `precizie`: `km`, `obiect`, `tronson`
+  (mijlocul lotului), `localitate` (aproximativ), `nelocalizată`. `--verifica` arată distanța până la localitatea numită.
+- **Corecturi**: în `config/mt_harta.json` – `trasee` (punctele prin care trece drumul și km cunoscuți), `reguli`
+  (proiecte recunoscute după text) și `exceptii` (pe numărul autorizației, ex. `"49/2022": {"loc": ["@46.78,23.69"]}`).
+- **Teste**: `python3 -m unittest discover -s test -p 'test_mt*.py'`.
+
 ## Unde crește Iașul – harta PUZ-urilor votate de Consiliul Local Iași (`/puz/`)
 
 Planurile urbanistice zonale (PUZ, inclusiv PUZ pentru zone construite protejate) aprobate, respinse sau modificate
@@ -228,6 +243,7 @@ public/                     aplicația publică, dashboardul (/admin/), Confiden
 public/shared/              geo-core.js (căutare + point-in-polygon) și domain.js – comune browser/server
 public/data/                fișierele geografice
 public/15min/               harta „15 minute. Pentru cine?” – Iași (core.js = calculul, data/iasi = export OSM)
+public/autorizatii/         harta autorizațiilor MTI (date: scripts/mt_autorizatii.py, scripts/mt_harta.py)
 public/puz/                 harta PUZ-urilor votate de Consiliul Local Iași (date: public/data/puz_iasi.geojson)
 scripts/puz_iasi.py         colectarea PUZ-urilor (hcl.usr.ro + apix.ro), extragerea indicatorilor, localizarea
 scripts/puz_parcele.py      extrasul parcelelor PUZ din parcelarul OCPI (data/puz_parcele.geojson)
