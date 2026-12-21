@@ -21,7 +21,9 @@ Rulare (doar biblioteca standard Python):
     python scripts/mt_autorizatii.py --descarca-pdf      # salvează și PDF-urile în cache/mt_autorizatii/pdf/
     python scripts/mt_autorizatii.py --din-fisiere ~/Downloads/mt
 Rezultate: data/mt_autorizatii.csv, data/mt_autorizatii.json (câte un rând pe pagina de autorizație),
-           data/mt_autorizatii_tabel.csv (rândurile tabelelor anuale, unde există).
+           data/mt_autorizatii_tabel.csv (rândurile tabelelor anuale, unde există),
+           data/mt_autorizatii_sumar.json (pe ani, luni, tipuri de lucrări, beneficiari),
+           data/mt_autorizatii_moldova.csv (autorizațiile care privesc județele Moldovei).
 Cache HTML (nu se publică): cache/mt_autorizatii/.
 """
 import argparse
@@ -44,6 +46,20 @@ CACHE = RADACINA / "cache" / "mt_autorizatii"
 IESIRE_CSV = RADACINA / "data" / "mt_autorizatii.csv"
 IESIRE_JSON = RADACINA / "data" / "mt_autorizatii.json"
 IESIRE_TABEL = RADACINA / "data" / "mt_autorizatii_tabel.csv"
+IESIRE_SUMAR = RADACINA / "data" / "mt_autorizatii_sumar.json"
+IESIRE_MOLDOVA = RADACINA / "data" / "mt_autorizatii_moldova.csv"
+# Județele Moldovei istorice (partea din România) și orașele lor reședință, pentru filtrul regional.
+MOLDOVA = {
+    "Suceava": ["suceava", "rădăuți", "radauti", "fălticeni", "falticeni", "câmpulung moldovenesc", "vatra dornei",
+                "gura humorului", "dornești", "dornesti", "dn2h", "dn 2h"],
+    "Botoșani": ["botoșani", "botosani", "dorohoi", "săveni", "darabani"],
+    "Neamț": ["neamț", "neamt", "roman", "târgu neamț", "bicaz"],
+    "Iași": ["iași", "iasi", "pașcani", "pascani", "târgu frumos", "tg. frumos", "hârlău", "ungheni"],
+    "Bacău": ["bacău", "bacau", "onești", "onesti", "moinești", "moinesti", "comănești", "buhuși", "răcăciuni"],
+    "Vaslui": ["vaslui", "bârlad", "barlad", "huși", "husi", "negrești"],
+    "Vrancea": ["vrancea", "focșani", "focsani", "adjud", "mărășești", "marasesti", "panciu"],
+    "Galați": ["galați", "galati", "tecuci", "târgu bujor", "cosmești"],
+}
 CITITOR = "https://r.jina.ai/"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
 PAUZA = 1.0  # secunde între cereri directe
@@ -343,6 +359,63 @@ def ordine(r):
         return (int(r["an"] or 0), 0)
 
 
+def tip_lucrare(text):
+    t = text.lower()
+    for tip, chei in [("autostradă", ["autostrad", "a7 ", "a8 "]), ("drum expres", ["drum expres", "drumul expres"]),
+                      ("variantă de ocolire / centură", ["ocolire", "centur"]), ("cale ferată", ["feroviar", "cale ferat", "c.f.", "stați"]),
+                      ("pod / pasaj", ["pod ", "pod pe", "pasaj", "viaduct"]), ("drum național", ["dn ", "dn", "drum național"])]:
+        if any(c in t for c in chei):
+            return tip
+    return "altele"
+
+
+def judete_moldova(r):
+    # Doar obiectul și titlul: beneficiarul (ex. DRDP Iași) acoperă mai multe județe.
+    t = " " + " ".join([r["obiect"], r["titlu"]]).lower()
+    # „județul Mureș” explicit, în afara Moldovei, exclude potrivirile prin numele traseului (ex. A8 spre Târgu Neamț).
+    m = re.search(r"jude[țţt]ul\s+([a-zăâîșşțţ-]+)", t)
+    if m and not any(m.group(1).startswith(j.lower()[:4]) for j in MOLDOVA):
+        return []
+    # A8 Târgu Mureș – Târgu Neamț: doar secțiunea III (Leghin – Târgu Neamț) intră în Neamț; I și II sunt
+    # în Mureș și Harghita, dar rămân în listă ca parte a coridorului.
+    if "târgu mureș" in t and re.search(r"sec[țţt]iunea\s+(i|ii)\b", t):
+        return ["coridor A8 (Mureș/Harghita)"]
+    # Cuvinte întregi, ca „roman” să nu prindă „România” și „siret” să nu prindă alte nume.
+    return [j for j, chei in MOLDOVA.items()
+            if any(re.search(r"(?<![a-zăâîșşțţ])" + re.escape(c.strip()) + r"(?![a-zăâîșşțţ])", t) for c in chei)]
+
+
+def agrega(randuri):
+    """Sumarul pe ani, luni, tipuri de lucrări și beneficiari, plus lista autorizațiilor din Moldova."""
+    import collections
+    sumar = {"total": len(randuri), "pe_an": {}, "pe_luna": {}, "pe_tip": {}, "pe_beneficiar": {}, "moldova_pe_an": {}}
+    moldova = []
+    for r in randuri:
+        an = r["an"]
+        sumar["pe_an"][an] = sumar["pe_an"].get(an, 0) + 1
+        m = re.match(r"\d{1,2}\.(\d{1,2})\.(\d{4})", r["data_emitere"])
+        luna = f"{m.group(2)}-{int(m.group(1)):02d}" if m else "necunoscută"
+        sumar["pe_luna"][luna] = sumar["pe_luna"].get(luna, 0) + 1
+        tip = tip_lucrare(r["obiect"])
+        sumar["pe_tip"].setdefault(tip, collections.Counter())[an] += 1
+        s = r["solicitant"].upper()
+        benef = ("CNAIR" if "N.A.I.R" in s or "CNAIR" in s or "DRDP" in s or "D.R.D.P" in s else
+                 "CNIR" if "N.I.R" in s or "CNIR" in s else
+                 "CFR" if "CFR" in s.replace(".", "").replace(" ", "") else
+                 "necunoscut" if not s else "alții")
+        sumar["pe_beneficiar"].setdefault(benef, collections.Counter())[an] += 1
+        jud = judete_moldova(r)
+        if jud:
+            sumar["moldova_pe_an"][an] = sumar["moldova_pe_an"].get(an, 0) + 1
+            moldova.append({"an": an, "nr": r["nr"], "data_emitere": r["data_emitere"], "judete": "; ".join(jud),
+                            "tip": tip, "solicitant": r["solicitant"], "obiect": r["obiect"],
+                            "durata_executie": r["durata_executie"], "pdf_autorizatie": r["pdf_autorizatie"], "url": r["url"]})
+    for k in ("pe_tip", "pe_beneficiar"):
+        sumar[k] = {t: dict(sorted(c.items())) for t, c in sorted(sumar[k].items())}
+    sumar["pe_luna"] = dict(sorted(sumar["pe_luna"].items()))
+    return sumar, moldova
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ani", help=f"ani separați prin virgulă (implicit {AN_START}–anul curent)")
@@ -369,7 +442,11 @@ def main():
                 r = parseaza_articol(descarca(url) or "", url)
                 if r:
                     rezultate[url] = r
-    randuri = sorted(rezultate.values(), key=ordine)
+    # Site-ul publică uneori aceeași autorizație pe două pagini (ex. 2025/120); se păstrează prima.
+    unice = {}
+    for r in sorted(rezultate.values(), key=lambda r: (ordine(r), r["url"])):
+        unice.setdefault((r["an"], r["nr"], r["pdf_autorizatie"] or r["url"]), r)
+    randuri = sorted(unice.values(), key=ordine)
     if a.descarca_pdf:
         for r in randuri:
             for link in [r["pdf_autorizatie"], r["pdf_anexa"], *r["alte_pdf"].split()]:
@@ -389,6 +466,13 @@ def main():
             w.writeheader()
             w.writerows(randuri_tabel)
         print(f"{len(randuri_tabel)} rânduri de tabel → {IESIRE_TABEL.relative_to(RADACINA)}", file=sys.stderr)
+    sumar, moldova = agrega(randuri)
+    IESIRE_SUMAR.write_text(json.dumps(sumar, ensure_ascii=False, indent=1), "utf-8")
+    with IESIRE_MOLDOVA.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(moldova[0]) if moldova else ["an"])
+        w.writeheader()
+        w.writerows(moldova)
+    print(f"{len(moldova)} autorizații în județele Moldovei → {IESIRE_MOLDOVA.relative_to(RADACINA)}", file=sys.stderr)
     print(f"{len(randuri)} autorizații → {IESIRE_CSV.relative_to(RADACINA)}, {IESIRE_JSON.relative_to(RADACINA)}",
           file=sys.stderr)
 
