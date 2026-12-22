@@ -144,7 +144,9 @@ Valoarea lucrărilor autorizate de Ministerul Transporturilor, 2016 – februari
   (lei fără TVA) și coloana `corectie`. Se poate corecta direct, apoi `python scripts/investitii_transport.py` regenerează
   `public/data/investitii_*`. Un tabel nou se importă cu `--import tabel.csv` (rescrie `lucrari.csv`).
 - **Corecturi la import**: `config/investitii_transport.json` (valori greșite cu un ordin de mărime, sate → comune).
-- **Surse**: limitele Eurostat GISCO (LAU / NUTS 2021), populația Eurostat la 1 ianuarie 2022. Are nevoie de `shapely` ≥ 2.1.
+- **Limite și populație**: `data/investitii_transport/uat.geojson` – limitele ANCPI (aprilie 2025), simplificate la 300 m, cu
+  populația RPL 2021. Se reface din fișierele originale cu `--limite UAT.zip JUDETE.zip --populatie RPL.xlsx`.
+- **Dependențe**: `shapely` ≥ 2.1; pentru `--limite` și `pyproj`, `pyshp`, `openpyxl`.
 - **Teste**: `python3 -m unittest discover -s test -p 'test_investitii*.py'`.
 
 ## Harta „15 minute pe două roți” – micromobilitate în Iași (`/micromobilitate/`)

@@ -3,7 +3,6 @@
 .seg button { flex: 1; border: 1px solid var(--line); background: #fff; font-size: 13px; }
 .seg button + button { border-left: 0; }
 .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.seg button:disabled { color: #aaa; cursor: not-allowed; }
 #lista td:last-child, #lista th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #lista td:nth-child(2) { white-space: normal; font-size: 13px; }
 #lista td small { color: var(--muted); }

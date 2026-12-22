@@ -32,7 +32,7 @@
   L.control.scale({ imperial: false }).addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, className: 'basemap',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, limite &copy; EuroGeographics'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, limite &copy; ANCPI'
   }).addTo(map);
   map.createPane('margini').style.zIndex = 450;
   map.getPane('margini').style.pointerEvents = 'none';
@@ -117,7 +117,7 @@
     var h = '<div class="pop"><h3>' + esc(p.nume) + '</h3><p class="scop">' + esc(p.judet ? 'județul ' + p.judet : p.regiune ? 'regiunea ' + p.regiune : 'regiune de dezvoltare') + '</p>';
     if (!r) return h + '<p>Nicio valoare în selecție.</p></div>';
     h += '<table><tr><td>Lucrări autorizate</td><td>' + nr(r.lei) + ' lei</td></tr><tr><td>Din totalul selecției</td><td>' + nr(r.pct, r.pct < 0.1 ? 3 : 2) + '%</td></tr>' +
-      (p.pop ? '<tr><td>Pe locuitor</td><td>' + nr(r.loc) + ' lei</td></tr><tr><td>Populație (2022)</td><td>' + nr(p.pop) + '</td></tr>' : '');
+      (p.pop ? '<tr><td>Pe locuitor</td><td>' + nr(r.loc) + ' lei</td></tr><tr><td>Populație (RPL 2021)</td><td>' + nr(p.pop) + '</td></tr>' : '');
     DOMENII.forEach(function (d, i) {
       var s = p.v.reduce(function (t, x) { return x[1] === i && x[0] >= stare.an1 && x[0] <= stare.an2 && !stare.ascuns[i] ? t + x[2] : t; }, 0);
       if (s) h += '<tr><td>' + d[0] + '</td><td>' + lei(s) + ' lei</td></tr>';
@@ -149,15 +149,13 @@
   }
 
   function butoane() {
-    var fa = function (id, lista, cheie, blocat) {
+    var fa = function (id, lista, cheie) {
       el(id).innerHTML = lista.map(function (x) {
-        var b = blocat && blocat(x[0]);
-        return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (stare[cheie] === x[0]) + '"' +
-          (b ? ' disabled title="Doar la județe și regiuni"' : '') + '>' + x[1] + '</button>';
+        return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (stare[cheie] === x[0]) + '">' + x[1] + '</button>';
       }).join('');
     };
     fa('niveluri', NIVELURI, 'nivel');
-    fa('indicatori', INDICATORI, 'ind', function (v) { return v === 'loc' && stare.nivel === 'uat'; });
+    fa('indicatori', INDICATORI, 'ind');
     el('domenii').innerHTML = DOMENII.map(function (d, i) {
       return '<button type="button" data-i="' + i + '" class="' + (stare.ascuns[i] ? 'off' : '') + '" aria-pressed="' + !stare.ascuns[i] + '"><span class="sw" style="background:' + d[1] + '"></span>' + d[0] + '</button>';
     }).join('');
@@ -176,7 +174,7 @@
     location.hash.slice(1).split('&').forEach(function (x) { var i = x.indexOf('='); if (i > 0) p[x.slice(0, i)] = x.slice(i + 1); });
     var are = function (l, v) { return l.some(function (x) { return x[0] === v; }); };
     if (are(NIVELURI, p.nivel)) stare.nivel = p.nivel;
-    if (are(INDICATORI, p.ind) && !(p.ind === 'loc' && stare.nivel === 'uat')) stare.ind = p.ind;
+    if (are(INDICATORI, p.ind)) stare.ind = p.ind;
     var a = (p.ani || '').split('-').map(Number);
     if (ani.indexOf(a[0]) >= 0 && ani.indexOf(a[1]) >= a[0] - ani[0]) { stare.an1 = a[0]; stare.an2 = a[1]; }
     (p.fara || '').split('.').forEach(function (i) { if (DOMENII[i]) stare.ascuns[i] = true; });
@@ -185,11 +183,10 @@
   el('niveluri').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     stare.nivel = b.dataset.v;
-    if (stare.nivel === 'uat' && stare.ind === 'loc') stare.ind = 'lei';
     map.closePopup(); tot();
   });
   el('indicatori').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (b && !b.disabled) { stare.ind = b.dataset.v; tot(); }
+    var b = e.target.closest('button'); if (b) { stare.ind = b.dataset.v; tot(); }
   });
   el('domenii').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (b) { stare.ascuns[b.dataset.i] = !stare.ascuns[b.dataset.i]; tot(); }
@@ -215,7 +212,7 @@
   el('lista').addEventListener('keydown', function (e) { if (e.key === 'Enter') deschide(e); });
   el('csv').addEventListener('click', function () {
     var c = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-    var t = ['cod,nume,judet_sau_regiune,lei,procent_din_total,populatie_2022,lei_pe_locuitor'].concat(randuri.map(function (r) {
+    var t = ['cod,nume,judet_sau_regiune,lei,procent_din_total,populatie_rpl_2021,lei_pe_locuitor'].concat(randuri.map(function (r) {
       return [c(r.p.cod), c(r.p.nume), c(r.p.judet || r.p.regiune), Math.round(r.lei), r.pct.toFixed(4), r.p.pop || '', r.p.pop ? r.loc.toFixed(1) : ''].join(',');
     })).join('\r\n');
     var a = document.createElement('a');
