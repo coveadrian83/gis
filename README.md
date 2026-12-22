@@ -121,6 +121,34 @@ acceptată – ex. 8 % pentru scaun rulant/cărucior). Totul rulează în browse
   același calcul ca pagina (`public/15min/core.js`).
 - Metodologia și limitele: `public/15min/metodologie.html`.
 
+## Autorizații de construire în transporturi (`/autorizatii/`)
+
+Harta autorizațiilor de construire emise de Ministerul Transporturilor și Infrastructurii din 2021 (mt.ro).
+
+- **Colectare**: `python scripts/mt_autorizatii.py` → `data/mt_autorizatii.csv` / `.json` și `data/mt_autorizatii_tabel.csv`.
+- **Localizare**: `python scripts/mt_harta.py` → `public/data/mt_autorizatii.geojson` (puncte),
+  `mt_autorizatii_trasee.geojson` (tronsoane) și `mt_autorizatii_de_verificat.csv` (aproximative / nelocalizate).
+  Prima rulare descarcă rețeaua din OpenStreetMap (Overpass) în `cache/`; următoarele durează circa un minut.
+- mt.ro nu publică coordonate: poziția vine din textul autorizației („DN 10 km 90+265”), măsurată pe traseul OSM și
+  corectată cu bornele kilometrice cartate. Fiecare punct poartă câmpul `precizie`: `km`, `obiect`, `tronson`
+  (mijlocul lotului), `localitate` (aproximativ), `nelocalizată`. `--verifica` arată distanța până la localitatea numită.
+- **Corecturi**: în `config/mt_harta.json` – `trasee` (punctele prin care trece drumul și km cunoscuți), `reguli`
+  (proiecte recunoscute după text) și `exceptii` (pe numărul autorizației, ex. `"nr/an": {"loc": ["@lat,lon"]}`).
+- **Teste**: `python3 -m unittest discover -s test -p 'test_mt*.py'`.
+
+## Investițiile în transporturi pe UAT, județe și regiuni (`/autorizatii/investitii/`)
+
+Valoarea lucrărilor autorizate de Ministerul Transporturilor, 2016 – februarie 2025 (inventar: dr. geogr. Adrian Covăsnianu).
+
+- **Date**: `data/investitii_transport/lucrari.csv` – un rând pentru fiecare autorizație și UAT, cu codul SIRUTA, valoarea
+  (lei fără TVA) și coloana `corectie`. Se poate corecta direct, apoi `python scripts/investitii_transport.py` regenerează
+  `public/data/investitii_*`. Un tabel nou se importă cu `--import tabel.csv` (rescrie `lucrari.csv`).
+- **Corecturi la import**: `config/investitii_transport.json` (valori greșite cu un ordin de mărime, sate → comune).
+- **Limite și populație**: `data/investitii_transport/uat.geojson` – limitele ANCPI (aprilie 2025), simplificate la 300 m, cu
+  populația RPL 2021. Se reface din fișierele originale cu `--limite UAT.zip JUDETE.zip --populatie RPL.xlsx`.
+- **Dependențe**: `shapely` ≥ 2.1; pentru `--limite` și `pyproj`, `pyshp`, `openpyxl`.
+- **Teste**: `python3 -m unittest discover -s test -p 'test_investitii*.py'`.
+
 ## Harta „15 minute pe două roți” – micromobilitate în Iași (`/micromobilitate/`)
 
 Aceeași logică precum harta pietonală, pentru **bicicletă, bicicletă electrică (pedelec), trotinetă electrică și
@@ -430,6 +458,8 @@ public/                     aplicația publică, dashboardul (/admin/), Confiden
 public/shared/              geo-core.js (căutare + point-in-polygon) și domain.js – comune browser/server
 public/data/                fișierele geografice
 public/15min/               harta „15 minute. Pentru cine?” – Iași (core.js = calculul, data/iasi = export OSM)
+public/autorizatii/         harta autorizațiilor MTI (date: scripts/mt_autorizatii.py, scripts/mt_harta.py)
+public/autorizatii/investitii/  investițiile pe UAT, județe, regiuni (date: scripts/investitii_transport.py)
 public/micromobilitate/     harta „15 minute pe două roți” (micro.js = regulile și vitezele, data/iasi = export OSM)
 public/accesibilitate/      accesibilitatea la transportul public, existent vs. MPM (date: data/*.json, calcul Madina)
 public/puz/                 harta PUZ-urilor votate de Consiliul Local Iași (date: public/data/puz_iasi.geojson)

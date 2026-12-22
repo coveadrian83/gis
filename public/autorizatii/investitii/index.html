@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investițiile în infrastructura de transport – UAT, județe, regiuni</title>
+  <meta name="author" content="dr. geogr. Adrian Covăsnianu">
+  <meta name="description" content="Valoarea lucrărilor autorizate de Ministerul Transporturilor în perioada 2016 – februarie 2025, pe unități administrative, județe și regiuni de dezvoltare.">
+  <link rel="stylesheet" href="../../vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="panel">
+  <h1>Investiții <span>în transporturi</span></h1>
+  <p class="sub">Valoarea lucrărilor autorizate de Ministerul Transporturilor, 2016 – februarie 2025</p>
+  <p class="nav"><a href="../">Harta autorizațiilor (2021–2026)</a></p>
+
+  <div class="lbl"><b>Nivel</b></div>
+  <div class="seg" id="niveluri" role="group" aria-label="Nivel teritorial"></div>
+  <div class="lbl"><b>Indicator</b></div>
+  <div class="seg" id="indicatori" role="group" aria-label="Indicator"></div>
+
+  <div id="summary" aria-live="polite"></div>
+
+  <div class="row">
+    <label>De la anul <select id="an1"></select></label>
+    <label>până la <select id="an2"></select></label>
+    <button id="reset" type="button">Resetează</button>
+  </div>
+  <div class="lbl"><b>Domeniu</b></div>
+  <div class="chips" id="domenii"></div>
+
+  <details open>
+    <summary>Clasament (<span id="nr">0</span>)</summary>
+    <div class="row"><input id="q" type="search" placeholder="Caută o localitate sau un județ" aria-label="Caută în clasament"></div>
+    <div class="tablewrap" tabindex="0"><table id="lista"><thead><tr><th>#</th><th>Nume</th><th id="cap"></th></tr></thead><tbody></tbody></table></div>
+    <p><button id="csv" type="button">Descarcă tabelul (CSV)</button></p>
+  </details>
+
+  <details>
+    <summary>Cum se citește</summary>
+    <ul class="note">
+      <li>Valorile sunt lucrări <b>autorizate</b> (construcții și instalații, lei fără TVA, prețuri curente), nu sume plătite. Nu includ exproprierile.</li>
+      <li>La o autorizație care traversează mai multe UAT-uri, valoarea e în general împărțită egal între ele, nu după lungimea sau costul din fiecare.</li>
+      <li>O investiție poate apărea în mai multe autorizații (etape, modificări, lucrări rămase), deci totalul poate include și sume repetate.</li>
+      <li>2025 cuprinde doar lunile ianuarie și februarie.</li>
+      <li>Leii pe locuitor folosesc populația rezidentă estimată la 1 decembrie 2021 (RPL 2021). La UAT-urile mici, o singură lucrare națională dă valori foarte mari; ele arată pe unde trece lucrarea, nu cine beneficiază de ea.</li>
+    </ul>
+    <p class="note" id="fara"></p>
+  </details>
+  <p class="note">Inventarul valorilor și cartografierea: dr. geogr. Adrian Covăsnianu, după autorizațiile publicate pe <a href="https://mt.ro/interes-public/alte-informatii/autorizatii-de-construire" target="_blank" rel="noopener">mt.ro</a>. Limite administrative: ANCPI (2025), simplificate. Populație: INS, RPL 2021. Fond: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contribuitorii OpenStreetMap</a>.</p>
+</aside>
+<div id="map" role="application" aria-label="Harta investițiilor"></div>
+<script src="../../vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
