@@ -1,0 +1,91 @@
+{
+  "sursa": "CTP Iași – Date solicitate PMI (Masterplan): stații aglomerate și trasee urbane cele mai utilizate",
+  "nota": "Pozițiile provin din stratul statii_aglomerate_ctp (derived_layers.gpkg), corectate: Târgu Cucu în rondul de la vest de Parcul Woodrow Wilson, Țesătura la intersecția Calea Chișinăului – Bd. Tutora. Harta folosește aceste poziții (nu caută stații cu același nume).",
+  "statii": [
+    {
+      "nume": "Târgu Cucu",
+      "alias": [
+        "tg cucu",
+        "targu cucu",
+        "tg. cucu"
+      ],
+      "lat": 47.164,
+      "lng": 27.591
+    },
+    {
+      "nume": "Piața Unirii",
+      "alias": [
+        "piata unirii",
+        "unirii"
+      ],
+      "lat": 47.16547,
+      "lng": 27.58095
+    },
+    {
+      "nume": "Podu Roș",
+      "alias": [
+        "podu ros",
+        "pod ros"
+      ],
+      "lat": 47.15044,
+      "lng": 27.58786
+    },
+    {
+      "nume": "Gara",
+      "alias": [
+        "gara",
+        "gara mare",
+        "gara iasi"
+      ],
+      "lat": 47.16554,
+      "lng": 27.5712
+    },
+    {
+      "nume": "Țesătura",
+      "alias": [
+        "tesatura"
+      ],
+      "lat": 47.14912,
+      "lng": 27.595
+    },
+    {
+      "nume": "Palatul Culturii",
+      "alias": [
+        "palatul culturii",
+        "palas"
+      ],
+      "lat": 47.1596,
+      "lng": 27.58798
+    },
+    {
+      "nume": "Piața Independenței",
+      "alias": [
+        "piata independentei",
+        "independentei"
+      ],
+      "lat": 47.16819,
+      "lng": 27.58022
+    },
+    {
+      "nume": "Tudor Vladimirescu",
+      "alias": [
+        "tudor vladimirescu",
+        "tudor"
+      ],
+      "lat": 47.15635,
+      "lng": 27.6036
+    }
+  ],
+  "linii_utilizate": {
+    "autobuz": [
+      "20",
+      "36",
+      "30",
+      "46"
+    ],
+    "tramvai": [
+      "1",
+      "9"
+    ]
+  }
+}

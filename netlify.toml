@@ -2,26 +2,45 @@
 #  - paginile (aplicația publică și dashboardul /admin/) vin din directorul public/
 #  - API-ul (/api/*) rulează ca funcție Netlify: netlify/functions/api.mjs
 #  - datele se salvează în Netlify Blobs (în contul Netlify, fără configurare suplimentară)
-# Singura setare obligatorie: variabila de mediu ADMIN_PASSWORD (parola dashboardului).
+#  - pozițiile vehiculelor în timp real (/live/vehicule) vin din funcția netlify/functions/vehicule.mjs
+#  - pornirea colectării TomTom la orele de vârf (funcție programată netlify/functions/tomtom-pornire.mjs, marți–joi
+#    la 07:29 și 17:29, prin GitHub workflow_dispatch; are nevoie de variabila GITHUB_ACTIONS_TOKEN)
+#  - colectarea GPS la fiecare minut (funcție programată netlify/functions/gps-colectare.mjs, în Netlify Blobs, store-ul „gps”)
+#    și istoricul ei (/live/istoric) – pentru harta /transport/sanatate/
+#  - aplicația Iași Live (/live/, public/live/): harta vectorială OpenFreeMap (tiles.openfreemap.org) cu MapLibre,
+#    care își pornește procesele de fundal din blob: – de aici worker-src și tiles.openfreemap.org în politica CSP
+#  - rapoartele zilnice (funcție programată netlify/functions/raport-zilnic.mjs, din oră în oră) și /live/raport –
+#    pentru pagina /transport/raport/
+# Setări (variabile de mediu): ADMIN_PASSWORD (obligatorie, parola dashboardului); TRANZY_API_KEY (cheia API Tranzy
+# pentru vehiculele în timp real de pe /transport/ – fără ea, doar acel strat nu funcționează).
 
 [build]
   publish = "public"
   command = "echo 'fără pas de build'"
+  # Fiecare publicare în producție costă 15 credite Netlify. Dacă de la ultima publicare nu s-a schimbat nimic din ce
+  # ajunge pe site (pagini și date din public/, funcții, configurație, dependențe), publicarea se sare (ieșire 0 =
+  # anulată, fără credite): ex. un merge care schimbă doar scripturi, teste, documentație sau date brute din data/.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public/ netlify/ netlify.toml server/ config/ package.json package-lock.json"
 
 [build.environment]
   NODE_VERSION = "22"
 
 [functions]
   node_bundler = "esbuild"
-  included_files = ["config/periods.json"]
+  included_files = ["config/periods.json", "public/data/transport/sanatate_plan.json", "public/data/iasi_17_zone_mva_mvi.geojson"]
 
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://nominatim.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; connect-src 'self' https://nominatim.openstreetmap.org https://tiles.openfreemap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(self), camera=(), microphone=()"
+
+[[headers]]
+  for = "/live/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
 
 [[headers]]
   for = "/admin/*"

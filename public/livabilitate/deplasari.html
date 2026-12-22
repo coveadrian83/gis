@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cum se deplasează locuitorii – Iași</title>
+  <meta name="author" content="dr. geogr. Adrian Covăsnianu">
+  <meta name="description" content="Rezultate preliminare ale studiului participativ de mobilitate O–D din Zona Metropolitană Iași: unde merg locuitorii fiecărei zone, la ce oră pleacă și cât durează drumul cu mașina, cu transportul public, pe jos și cu bicicleta.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+  <style>
+    :root { --ink: #15171a; --paper: #f7f4ec; --teal: #1f7a99; --line: #ddd8cc; --muted: #555; --car: #1c5cab; --pt: #c2570c; --walk: #5a6b2e; --bike: #7a4fa0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px 16px 40px; }
+    a { color: var(--teal); }
+    .crumb { font-size: 12px; color: var(--muted); margin: 0; }
+    h1 { font-size: 30px; line-height: 1.1; margin: 8px 0 8px; font-weight: 800; }
+    h1 span { color: var(--teal); }
+    h2 { font-size: 19px; margin: 30px 0 4px; }
+    .lead { max-width: 760px; }
+    .note { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .warn { background: #fff7e6; border-left: 3px solid #c58a00; padding: 6px 10px; font-size: 13px; max-width: 760px; }
+    .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; position: sticky; top: 0; background: var(--paper); padding: 8px 0; z-index: 500; border-bottom: 1px solid var(--line); }
+    select { font: inherit; padding: 5px 8px; min-width: 240px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+    .kpis div { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+    .kpis b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .kpis small { color: var(--muted); font-size: 12px; }
+    .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    #map { height: 460px; border: 1px solid var(--line); border-radius: 4px; }
+    .leaflet-container { background: #f1efe9; }
+    .basemap { filter: grayscale(1) contrast(.85) brightness(1.08); opacity: .7; }
+    .zone-label { background: rgba(255,255,255,.85); border: 0; box-shadow: none; font-size: 11px; font-weight: 600; padding: 1px 4px; }
+    .zone-label::before { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 4px 0 4px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; white-space: normal; padding-left: 0; }
+    th { font-size: 12px; font-weight: 600; }
+    tr.sel td { background: #ece7da; font-weight: 600; }
+    .bar { display: inline-block; height: 8px; background: var(--car); border-radius: 0 4px 4px 0; vertical-align: middle; margin-right: 6px; }
+    svg text { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: var(--muted); }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin: 4px 0; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px; }
+    .tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 1000; }
+    .tw { overflow-x: auto; }
+    .chart { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
+    @media (max-width: 800px) { .two { grid-template-columns: minmax(0, 1fr); } #map { height: 360px; } h1 { font-size: 25px; } select { min-width: 0; width: 100%; } #bands .note { display: block; } #bands td { vertical-align: top; } #bands td:first-child { white-space: nowrap; } }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumb"><a href="/">mobilitate-iasi</a> · <a href="./">locuibilitate</a> · deplasări</p>
+  <h1>Cum se deplasează <span>locuitorii</span></h1>
+  <p class="lead">Rezultate preliminare ale <a href="../">studiului participativ de mobilitate Origine–Destinație</a>: unde merg la muncă și la școală locuitorii fiecărei zone, la ce oră pleacă și cât le ia drumul cu fiecare mijloc de transport.</p>
+  <p class="warn" id="status">Se încarcă datele…</p>
+
+  <div class="ctl">
+    <label for="home"><b>Locuiesc în</b></label>
+    <select id="home"></select>
+    <span class="note" id="homeNote"></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>1. Unde merg</h2>
+  <p class="note">Destinațiile plecărilor spre muncă și școală (și originile întoarcerilor acasă). Culoarea zonei = procentul din deplasările locuitorilor zonei alese care ajung acolo. Legăturile cu mai puțin de <span class="mc">5</span> deplasări sunt comasate la „altele”, ca nimeni să nu poată fi identificat.</p>
+  <div class="two">
+    <div id="map"></div>
+    <div><div class="tw"><table id="dest"><thead><tr><th>Destinația</th><th>Deplasări</th><th>%</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+
+  <h2>2. La ce oră pleacă</h2>
+  <p class="note">Ora de plecare spre muncă și școală, pe intervale de 30 de minute. Barele = zona aleasă; linia = tot eșantionul.</p>
+  <div class="legend"><span><i style="background:var(--car)"></i>zona aleasă</span><span><i style="background:none;border-top:2px solid var(--ink);height:0;border-radius:0"></i>toate zonele și comunele</span></div>
+  <div class="chart"><svg id="dep" width="100%" height="230" role="img" aria-label="Distribuția orelor de plecare"></svg></div>
+
+  <h2>3. Mașina sau transportul public?</h2>
+  <p class="note">Durata mediană a deplasărilor, pe distanța în linie dreaptă dintre origine și destinație, pentru fiecare mijloc de transport (toate deplasările valide). Un mod apare într-o bandă de distanță de la 10 deplasări în sus.</p>
+  <div class="legend"><span><i style="background:var(--car)"></i>mașină (și taxi, motocicletă)</span><span><i style="background:var(--pt)"></i>transport public</span><span><i style="background:var(--walk)"></i>pe jos</span><span><i style="background:var(--bike)"></i>bicicletă</span></div>
+  <div class="chart"><svg id="modes" width="100%" height="260" role="img" aria-label="Durata mediană pe moduri și distanțe"></svg></div>
+  <div class="tw"><table id="bands" style="margin-top:8px"><thead><tr><th>Distanța</th><th>Mașină</th><th>Transport public</th><th>Pe jos</th><th>Bicicletă</th><th>TP / mașină</th></tr></thead><tbody></tbody></table></div>
+
+  <h3 style="margin:22px 0 4px;font-size:16px">Pe zone și comune de domiciliu</h3>
+  <p class="note">Durata mediană a drumului spre muncă / școală și înapoi, cu mașina și cu transportul public, unde fiecare are cel puțin 10 deplasări. Raportul arată de câte ori e mai lung drumul cu transportul public.</p>
+  <div class="tw"><table id="homes"><thead><tr><th>Domiciliu</th><th>Deplasări</th><th>Mașină</th><th>Transport public</th><th>TP / mașină</th><th>Plecare mediană</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>Despre date</h2>
+  <ul class="note">
+    <li>Studiul O–D (colectare 1 octombrie 2026 – 30 aprilie 2027) e participativ: eșantionul e voluntar, nu aleator, iar rezultatele sunt preliminare și se vor stabiliza pe măsură ce colectarea continuă.</li>
+    <li>Intră doar deplasările marcate VALID de regulile automate ale studiului. Durata vine din ora de plecare și ora de sosire declarate; distanța e în linie dreaptă.</li>
+    <li>„Domiciliul” e zona de unde pleacă spre muncă sau școală, respectiv zona în care se întoarce acasă. Comunele cu mai puțin de 30 de deplasări sunt grupate la „Alte comune ZMI”.</li>
+    <li>Pe această pagină sunt doar totaluri; deplasările individuale și coordonatele nu sunt publicate. Agregarea: <code>scripts/livabilitate_od.js</code>.</li>
+  </ul>
+  <p class="note" id="foot"></p>
+  <p class="note"><a href="./">Indicele de locuibilitate</a> · <a href="metodologie.html">Metodologia</a> · <a href="../">Studiul O–D – raportează o deplasare</a></p>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="deplasari.js"></script>
+</body>
+</html>
