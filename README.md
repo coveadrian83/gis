@@ -136,6 +136,17 @@ Harta autorizațiilor de construire emise de Ministerul Transporturilor și Infr
   (proiecte recunoscute după text) și `exceptii` (pe numărul autorizației, ex. `"nr/an": {"loc": ["@lat,lon"]}`).
 - **Teste**: `python3 -m unittest discover -s test -p 'test_mt*.py'`.
 
+## Investițiile în transporturi pe UAT, județe și regiuni (`/autorizatii/investitii/`)
+
+Valoarea lucrărilor autorizate de Ministerul Transporturilor, 2016 – februarie 2025 (inventar: dr. geogr. Adrian Covăsnianu).
+
+- **Date**: `data/investitii_transport/lucrari.csv` – un rând pentru fiecare autorizație și UAT, cu codul SIRUTA, valoarea
+  (lei fără TVA) și coloana `corectie`. Se poate corecta direct, apoi `python scripts/investitii_transport.py` regenerează
+  `public/data/investitii_*`. Un tabel nou se importă cu `--import tabel.csv` (rescrie `lucrari.csv`).
+- **Corecturi la import**: `config/investitii_transport.json` (valori greșite cu un ordin de mărime, sate → comune).
+- **Surse**: limitele Eurostat GISCO (LAU / NUTS 2021), populația Eurostat la 1 ianuarie 2022. Are nevoie de `shapely` ≥ 2.1.
+- **Teste**: `python3 -m unittest discover -s test -p 'test_investitii*.py'`.
+
 ## Harta „15 minute pe două roți” – micromobilitate în Iași (`/micromobilitate/`)
 
 Aceeași logică precum harta pietonală, pentru **bicicletă, bicicletă electrică (pedelec), trotinetă electrică și
@@ -446,6 +457,7 @@ public/shared/              geo-core.js (căutare + point-in-polygon) și domain
 public/data/                fișierele geografice
 public/15min/               harta „15 minute. Pentru cine?” – Iași (core.js = calculul, data/iasi = export OSM)
 public/autorizatii/         harta autorizațiilor MTI (date: scripts/mt_autorizatii.py, scripts/mt_harta.py)
+public/autorizatii/investitii/  investițiile pe UAT, județe, regiuni (date: scripts/investitii_transport.py)
 public/micromobilitate/     harta „15 minute pe două roți” (micro.js = regulile și vitezele, data/iasi = export OSM)
 public/accesibilitate/      accesibilitatea la transportul public, existent vs. MPM (date: data/*.json, calcul Madina)
 public/puz/                 harta PUZ-urilor votate de Consiliul Local Iași (date: public/data/puz_iasi.geojson)

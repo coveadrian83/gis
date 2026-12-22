@@ -1,0 +1,17 @@
+.nav { margin: 0 0 12px; font-size: 13px; }
+.seg { display: flex; margin: 0 0 12px; }
+.seg button { flex: 1; border: 1px solid var(--line); background: #fff; font-size: 13px; }
+.seg button + button { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.seg button:disabled { color: #aaa; cursor: not-allowed; }
+#lista td:last-child, #lista th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#lista td:nth-child(2) { white-space: normal; font-size: 13px; }
+#lista td small { color: var(--muted); }
+ul.note { padding-left: 18px; margin: 6px 0; }
+ul.note li { margin: 4px 0; }
+.legenda { background: rgba(255, 255, 255, .94); padding: 8px 10px; border-radius: 4px; font-size: 12px; line-height: 1.5; color: var(--ink); }
+.legenda b { display: block; margin-bottom: 2px; }
+.legenda i { display: inline-block; width: 16px; height: 11px; margin-right: 6px; border: 1px solid rgba(0, 0, 0, .25); }
+.pop td:last-child { text-align: right; white-space: nowrap; }
+.pop .acuri td:first-child { color: inherit; white-space: normal; }
+@media (max-width: 760px) { .legenda { font-size: 10px; line-height: 1.35; padding: 5px 7px; } }
